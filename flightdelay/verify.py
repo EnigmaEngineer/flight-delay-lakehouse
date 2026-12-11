@@ -125,6 +125,14 @@ def _member_data_offset(fh, info) -> int:
     """
     fh.seek(info.header_offset)
     local = fh.read(30)
+    # A read that comes back short is a file cut off inside this member's own header.
+    # Without this the slices below clamp to empty, int.from_bytes of nothing is zero,
+    # and the function returns a confident offset that is wrong by the name length.
+    # Found by chasing a mutation survivor on the slice bound, 2026-12-11.
+    if len(local) < 30:
+        raise VerifyFailed(
+            f"{info.filename} local header is truncated, {len(local)} bytes of 30"
+        )
     if local[:4] != b"PK\x03\x04":
         raise VerifyFailed(f"{info.filename} has no local header at its recorded offset")
     name_len = int.from_bytes(local[26:28], "little")
