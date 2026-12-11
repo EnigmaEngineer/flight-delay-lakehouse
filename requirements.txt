@@ -1,0 +1,4 @@
+# Runtime for the landing client. Standard library only on purpose, because the
+# landing step runs before any cluster exists and a dependency there is a liability.
+# pytest is the only thing the suite needs.
+pytest==8.3.3

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Terraform provider binaries. Written on the first day any .tf exists here, because
+# an init inside the working tree leaves a few hundred MB that nothing else ignores.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+
+# Landed source files. These are published by BTS and are not ours to redistribute.
+# The landing manifest under measurements/ is what gets committed instead.
+landing/
