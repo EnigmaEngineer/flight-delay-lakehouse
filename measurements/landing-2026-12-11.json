@@ -1,0 +1,180 @@
+{
+  "dataset": "bts_ontime",
+  "landed_on": "2026-12-11",
+  "months": [
+    {
+      "bytes_written": 33075361,
+      "container": "raw",
+      "key": "bts_ontime/year=2026/month=07/2026_7.zip",
+      "members": [
+        {
+          "agrees": true,
+          "declared_crc32": "66592473",
+          "declared_size": 286311394,
+          "name": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_7.csv",
+          "note": "",
+          "recomputed_crc32": "66592473",
+          "recomputed_size": 286311394
+        },
+        {
+          "agrees": true,
+          "declared_crc32": "9e76459b",
+          "declared_size": 12152,
+          "name": "readme.html",
+          "note": "",
+          "recomputed_crc32": "9e76459b",
+          "recomputed_size": 12152
+        }
+      ],
+      "month": "2026-07",
+      "publisher_identity": {
+        "content_length": 33075361,
+        "etag": "\"832f50c4f249dd1:0\"",
+        "last_modified": "Mon, 21 Sep 2026 17:58:11 GMT"
+      },
+      "republication": {},
+      "routes": {
+        "shape": true,
+        "size": true
+      },
+      "schema": {
+        "column_count": 110,
+        "first_columns": [
+          "Year",
+          "Quarter",
+          "Month",
+          "DayofMonth",
+          "DayOfWeek",
+          "FlightDate"
+        ],
+        "grading_column_present": true,
+        "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_7.csv",
+        "missing_required": []
+      },
+      "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2026_7.zip"
+    },
+    {
+      "bytes_written": 32030583,
+      "container": "raw",
+      "key": "bts_ontime/year=2026/month=08/2026_8.zip",
+      "members": [
+        {
+          "agrees": true,
+          "declared_crc32": "969255c6",
+          "declared_size": 275779587,
+          "name": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_8.csv",
+          "note": "",
+          "recomputed_crc32": "969255c6",
+          "recomputed_size": 275779587
+        },
+        {
+          "agrees": true,
+          "declared_crc32": "9e76459b",
+          "declared_size": 12152,
+          "name": "readme.html",
+          "note": "",
+          "recomputed_crc32": "9e76459b",
+          "recomputed_size": 12152
+        }
+      ],
+      "month": "2026-08",
+      "publisher_identity": {
+        "content_length": 32030583,
+        "etag": "\"e1607c818b65dd1:0\"",
+        "last_modified": "Mon, 26 Oct 2026 20:49:33 GMT"
+      },
+      "republication": {},
+      "routes": {
+        "shape": true,
+        "size": true
+      },
+      "schema": {
+        "column_count": 110,
+        "first_columns": [
+          "Year",
+          "Quarter",
+          "Month",
+          "DayofMonth",
+          "DayOfWeek",
+          "FlightDate"
+        ],
+        "grading_column_present": true,
+        "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_8.csv",
+        "missing_required": []
+      },
+      "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2026_8.zip"
+    },
+    {
+      "bytes_written": 28110802,
+      "container": "raw",
+      "key": "bts_ontime/year=2026/month=09/2026_9.zip",
+      "members": [
+        {
+          "agrees": true,
+          "declared_crc32": "126b4f7b",
+          "declared_size": 258296398,
+          "name": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_9.csv",
+          "note": "",
+          "recomputed_crc32": "126b4f7b",
+          "recomputed_size": 258296398
+        },
+        {
+          "agrees": true,
+          "declared_crc32": "9e76459b",
+          "declared_size": 12152,
+          "name": "readme.html",
+          "note": "",
+          "recomputed_crc32": "9e76459b",
+          "recomputed_size": 12152
+        }
+      ],
+      "month": "2026-09",
+      "publisher_identity": {
+        "content_length": 28110802,
+        "etag": "\"f5edaa443278dd1:0\"",
+        "last_modified": "Thu, 19 Nov 2026 14:28:38 GMT"
+      },
+      "republication": {},
+      "routes": {
+        "shape": true,
+        "size": true
+      },
+      "schema": {
+        "column_count": 110,
+        "first_columns": [
+          "Year",
+          "Quarter",
+          "Month",
+          "DayofMonth",
+          "DayOfWeek",
+          "FlightDate"
+        ],
+        "grading_column_present": true,
+        "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_9.csv",
+        "missing_required": []
+      },
+      "url": "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2026_9.zip"
+    }
+  ],
+  "republished": {},
+  "route_coverage": {
+    "shape": {
+      "failed": 0,
+      "passed": 3
+    },
+    "size": {
+      "failed": 0,
+      "passed": 3
+    }
+  },
+  "schema": "landing-manifest/1",
+  "totals": {
+    "bytes": 93216746,
+    "members": 6,
+    "months": 3
+  },
+  "what_this_cannot_catch": [
+    "a corrected republication carrying fresh validators",
+    "a republication reusing the recorded etag and length"
+  ]
+}
