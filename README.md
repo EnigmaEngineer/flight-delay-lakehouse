@@ -159,6 +159,15 @@ a cluster reports that as a permission error.
 - **One archive is about 30 MB and expands to about 280 MB.** Three months of CSV is more
   than three quarters of a gigabyte, which is fine on a disk and is the reason the landed
   files are not committed. The manifest is committed instead.
+- **The two verification modules are mutation graded and nine sites survive.**
+  `flightdelay/verify.py` is 45 killed of 53 and `flightdelay/schema_probe.py` is 18 of
+  19, measured against the whole suite on 2026-12-11. Every survivor has an argument and
+  most have a measurement under it. Two are a read length and a slice bound that mask each
+  other, so either edit alone is harmless and both together fail sixteen checks. One is a
+  size guard that cannot discriminate, because the shortest possible zip is 22 bytes and
+  every shorter file is already refused for not being one. The rest are a buffer size, a
+  sentinel's value rather than its property, and a split bound. No other module here has
+  been graded.
 - **The header probe reads names and not types.** A column present and holding something
   other than what it held last month passes. BTS records times as local HHMM with 2400 as
   a valid value, so the type work is where the real trouble is and it is not written yet.

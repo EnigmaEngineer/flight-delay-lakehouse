@@ -1,0 +1,46 @@
+{
+  "measured_on": "2026-12-11",
+  "note": "Mutation grading of the two landing verification modules. Separate from the landing record because it grades code rather than data, and because a re-measure of one must not overwrite the other.",
+  "oracle": "the whole suite, tests/run_all.py",
+  "suite_checks_before": 79,
+  "suite_checks_after": 97,
+  "modules": {
+    "flightdelay/verify.py": {
+      "sites_before": 51,
+      "killed_before": 36,
+      "survived_before": 15,
+      "sites_after": 53,
+      "killed_after": 45,
+      "survived_after": 8,
+      "survivors_after": [
+        {"site": 0, "applied": "int 1 to 2", "what": "READ_CHUNK", "verdict": "equivalent", "evidence": "the checksum is identical at chunk sizes 1, 7, 512 and 1048576, swept in the suite"},
+        {"site": 1, "applied": "int 20 to 21", "what": "READ_CHUNK shift", "verdict": "equivalent", "evidence": "same sweep"},
+        {"site": 2, "applied": "int 1 to 2", "what": "UNREAD sentinel value", "verdict": "equivalent by construction", "evidence": "the suite grades the property, that the sentinel is outside the CRC32 range, so any negative value passes"},
+        {"site": 14, "applied": "int 0 to 1", "what": "the size guard in check_shape", "verdict": "cannot discriminate", "evidence": "the shortest valid zip is 22 bytes and all 22 shorter files are refused by is_zipfile anyway"},
+        {"site": 25, "applied": "int 30 to 31", "what": "the local header read length", "verdict": "equivalent alone, not as a pair", "evidence": "with site 33 applied as well, 16 checks fail"},
+        {"site": 33, "applied": "int 30 to 31", "what": "the extra_len slice bound", "verdict": "equivalent alone, not as a pair", "evidence": "the 30 byte read clamps the slice, so one edit cannot be seen"},
+        {"site": 43, "applied": "int 0 to 1", "what": "the remaining counter in the read loop", "verdict": "equivalent", "evidence": "no member leaves exactly one byte remaining"},
+        {"site": 44, "applied": "compare Gt", "what": "the read loop condition", "verdict": "equivalent", "evidence": "the empty read break is what terminates the loop, not the comparison"}
+      ]
+    },
+    "flightdelay/schema_probe.py": {
+      "sites_before": 19,
+      "killed_before": 11,
+      "survived_before": 8,
+      "sites_after": 19,
+      "killed_after": 18,
+      "survived_after": 1,
+      "survivors_after": [
+        {"site": 12, "applied": "int 1 to 2", "what": "the maxsplit on the first newline", "verdict": "equivalent", "evidence": "the first element of a split is the same for every maxsplit of one or more"}
+      ]
+    }
+  },
+  "defect_found": {
+    "where": "flightdelay/verify.py _member_data_offset",
+    "what": "A file cut off inside a member's local header gave a short read. The name and extra length slices clamped to empty, int.from_bytes of no bytes is zero, and the function returned an offset wrong by the length of the member name with nothing reporting it.",
+    "measured": "a stub truncated to 25 bytes of a 30 byte header returned offset 30 where the truthful answer is 38",
+    "fix": "refuse a local header read shorter than 30 bytes"
+  },
+  "reproducible": false,
+  "reproducible_note": "The site indices are a property of the mutation harness's walk order and move when the module changes. The killed and survived counts re-derive on any machine that can run the suite."
+}
