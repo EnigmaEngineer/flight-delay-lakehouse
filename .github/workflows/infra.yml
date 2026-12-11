@@ -1,0 +1,53 @@
+name: infra
+
+# Nothing in this workflow can run yet. The federated credential it logs in with does
+# not exist, because there is no subscription. It is here so the deploy path is code
+# from the start rather than a thing somebody did by hand once and wrote down after.
+#
+# TODO(syed): fill in the three repository variables below and create the federated
+# credential in infra/identity.tf. Until then every run of this workflow fails at the
+# login step, which is the correct behaviour and not a bug to work around.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        required: true
+        default: dev
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: log in with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+
+      - name: init
+        run: terraform -chdir=infra init
+
+      # ARM_USE_OIDC makes the azurerm provider read the token the login step put in
+      # the environment. Without it the provider looks for a client secret and fails
+      # with a message about missing credentials rather than about OIDC.
+      - name: plan
+        env:
+          ARM_USE_OIDC: "true"
+          ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+        run: terraform -chdir=infra plan -input=false

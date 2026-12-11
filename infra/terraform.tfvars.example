@@ -1,0 +1,13 @@
+# Copy to terraform.tfvars and fill in. None of these are secret.
+# Nothing here is filled in yet, so no apply has run and no resource exists.
+
+subscription_id       = "00000000-0000-0000-0000-000000000000"
+tenant_id             = "00000000-0000-0000-0000-000000000000"
+databricks_account_id = "00000000-0000-0000-0000-000000000000"
+metastore_id          = "00000000-0000-0000-0000-000000000000"
+
+environment = "dev"
+location    = "eastus2"
+
+monthly_budget_usd  = 50
+budget_alert_emails = ["you@example.com"]
