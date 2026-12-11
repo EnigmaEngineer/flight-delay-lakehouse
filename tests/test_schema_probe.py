@@ -104,3 +104,83 @@ def test_a_byte_order_mark_does_not_become_part_of_the_first_column(tmp_path):
     report = schema_probe.probe(p)
     assert report.first_columns[0] == "Year"
     assert report.missing_required == []
+
+
+def test_the_member_selector_needs_both_halves_of_its_condition(tmp_path):
+    """The two halves are never separated by any other fixture in this file.
+
+    Every archive here holds one CSV carrying the prefix beside a readme that matches
+    neither half. Both halves of the condition therefore give the same answer on every
+    member, which leaves the boolean joining them graded by nothing. These two extra
+    members disagree on purpose. A selector joining the halves with or would take all
+    three and refuse the archive for holding too many CSV members.
+    """
+    p = tmp_path / "selector.zip"
+    wanted = f"{CSV_MEMBER_PREFIX}_(1987_present)_2026_9.csv"
+    with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(wanted, FULL_HEADER + "\n2026,3,9,1,2\n")
+        zf.writestr(f"{CSV_MEMBER_PREFIX}_readme.html", "<html></html>")
+        zf.writestr("other_export.csv", "x\n1\n")
+
+    assert len(zipfile.ZipFile(p).namelist()) == 3
+    assert schema_probe.csv_member_name(p) == wanted
+
+
+def test_the_header_read_stops_at_the_limit_rather_than_expanding_the_member(tmp_path):
+    """The runaway guard, with an input that actually reaches it.
+
+    The real CSV member is about 280 MB and its first line is a few hundred bytes, so
+    every ordinary fixture leaves this loop after one read and the limit never binds.
+    A publisher that ships a file with no newline in it is the case the guard exists
+    for, and without an input that reaches the limit the condition is ungraded.
+
+    The limit is an exact multiple of the read size, so the comparison lands on its
+    own boundary rather than near it.
+    """
+    limit = schema_probe.HEADER_READ_LIMIT
+    assert limit % 4096 == 0
+
+    p = tmp_path / "runaway.zip"
+    member = f"{CSV_MEMBER_PREFIX}_(1987_present)_2026_9.csv"
+    with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(member, "x" * (limit + 20_000) + "\n" + FULL_HEADER + "\n")
+
+    columns = schema_probe.read_header(p)
+    assert len(columns) == 1
+    # Stopped on the limit, not on the newline and not at the end of the member.
+    assert len(columns[0]) == limit
+
+
+def test_a_header_shorter_than_the_limit_is_read_whole(tmp_path):
+    """The other side of the guard. Without this the test above is satisfied by a
+    read that always stops early, which would be a worse bug than the one it covers.
+    """
+    p = write_csv_zip(tmp_path / "short.zip", FULL_HEADER)
+    columns = schema_probe.read_header(p)
+
+    assert columns == FULL_HEADER.split(",")
+    assert len(",".join(columns)) < schema_probe.HEADER_READ_LIMIT
+
+
+def test_the_reported_first_columns_are_the_leading_six(tmp_path):
+    """first_columns goes into a committed manifest, so its width is a published
+    figure and gets derived rather than left to whatever the slice happens to say.
+    """
+    p = write_csv_zip(tmp_path / "six.zip", FULL_HEADER)
+    report = schema_probe.probe(p)
+
+    assert len(report.first_columns) == 6
+    assert report.first_columns == FULL_HEADER.split(",")[:6]
+
+
+def test_the_header_read_limit_is_the_value_the_measurement_was_taken_at():
+    """Pins the constant by value, which catches an edit and proves nothing else.
+
+    The test above asserts the guard binds at whatever the limit says, so it holds
+    under any limit and cannot see the number itself move. That is the right shape for
+    the behaviour and it leaves the published figure ungraded, because the cost of the
+    probe is quoted against this number. So the number is pinned here, separately, and
+    this check is a tripwire rather than evidence that 64 KB is the right choice. It
+    is a cost choice. Any limit above the longest real header is correct.
+    """
+    assert schema_probe.HEADER_READ_LIMIT == 65536
