@@ -1,0 +1,72 @@
+{
+  "measured_on": "2026-12-12",
+  "month": "2026-09",
+  "source": "landing/bronze/bts_ontime/year=2026/month=09/2026_09_ontime.csv",
+  "canonicalised": false,
+  "perturbed": null,
+  "rows_read": 570266,
+  "silver_rows": 563591,
+  "quarantined": {
+    "cancelled": 4864,
+    "diverted": 1811
+  },
+  "offsets": {
+    "routes": 5786,
+    "airports": 353,
+    "resolved": 353,
+    "unreachable": [],
+    "conflicts": 0,
+    "fractional": {},
+    "wrapped": {
+      "GUM": [
+        -840,
+        600
+      ],
+      "SPN": [
+        -840,
+        600
+      ]
+    },
+    "routes_disagreeing_with_themselves": 9,
+    "distribution": {
+      "-600": 5,
+      "-540": 1,
+      "-480": 17,
+      "-420": 43,
+      "-360": 44,
+      "-300": 119,
+      "-240": 122,
+      "600": 2
+    }
+  },
+  "checks": {
+    "block_positive": {
+      "violations": 0
+    },
+    "taxi_identity": {
+      "agrees": 563586,
+      "disagrees": 5
+    },
+    "taxi_disagreement_minutes": {
+      "-60": 2,
+      "-5": 1,
+      "2": 1,
+      "60": 1
+    },
+    "elapsed_identity": {
+      "agrees": 563586,
+      "disagrees": 5
+    },
+    "chain_monotonic": {
+      "chains": 5702,
+      "links": 557889,
+      "violations": 10,
+      "worst_overlap_minutes": 377
+    }
+  },
+  "arrival_day_offsets": {
+    "0": 540060,
+    "1": 23515,
+    "2": 16
+  }
+}

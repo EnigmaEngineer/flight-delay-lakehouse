@@ -100,3 +100,80 @@ def test_the_limitations_section_names_the_registry_block():
 @pytest.mark.parametrize("word", ["Excited to share", "deep dive", "seamless", "robust"])
 def test_the_readme_avoids_the_phrases_that_read_as_generated(word):
     assert word.lower() not in readme_text().lower()
+
+
+CONTROLS = REPO / "measurements" / "offset-controls-2026-12-12.json"
+
+
+def controls_record() -> dict:
+    return json.loads(CONTROLS.read_text(encoding="utf-8"))
+
+
+def controls_fence() -> list:
+    body = re.search(
+        r"### What each check can see\n\n.*?\n```\n(.*?)\n```\n", readme_text(), re.S
+    )
+    assert body, "the README has no controls block"
+    return body.group(1).splitlines()
+
+
+def test_the_controls_fence_is_the_renderers_own_output():
+    # The same shape as the measured block above. Nine figures in the document and one
+    # place they are allowed to come from.
+    import sys
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    import normalise_month
+
+    assert controls_fence() == normalise_month.render_controls(controls_record()).splitlines()
+
+
+def test_the_silver_docstring_table_matches_the_record():
+    # The module publishes the same table in its own words and that is a second copy.
+    # This reads the numbers back out of the docstring and compares them.
+    from flightdelay import silver
+
+    rows = controls_record()["configurations"]
+    wanted = {
+        "block > 0": [
+            rows["correct offsets"]["block_positive_violations"],
+            rows["DEN out one hour"]["block_positive_violations"],
+            rows["DEN out one day high"]["block_positive_violations"],
+            rows["Guam and Saipan left wrapped"]["block_positive_violations"],
+        ],
+        "taxi identity": [
+            rows["correct offsets"]["taxi_disagrees"],
+            rows["DEN out one hour"]["taxi_disagrees"],
+            rows["DEN out one day high"]["taxi_disagrees"],
+            rows["Guam and Saipan left wrapped"]["taxi_disagrees"],
+        ],
+        "chain monotonic": [
+            rows["correct offsets"]["chain_violations"],
+            rows["DEN out one hour"]["chain_violations"],
+            rows["DEN out one day high"]["chain_violations"],
+            rows["Guam and Saipan left wrapped"]["chain_violations"],
+        ],
+    }
+    for label, expected in wanted.items():
+        line = next(
+            ln for ln in silver.__doc__.splitlines() if ln.strip().startswith(label)
+        )
+        # The label itself ends in a digit on one of these rows, so the counts start
+        # after it rather than at the first number on the line.
+        counts = line.strip()[len(label):]
+        got = [int(tok.replace(",", "")) for tok in counts.split() if _is_count(tok)]
+        assert got == expected, f"{label} reads {got} and the record says {expected}"
+
+
+def _is_count(token: str) -> bool:
+    return token.replace(",", "").isdigit()
+
+
+def test_the_rows_checked_figure_appears_once_and_agrees():
+    # 563,591 is quoted in the silver docstring and rendered into the README. Both
+    # come from the same run and this is what says so.
+    from flightdelay import silver
+
+    rows = controls_record()["configurations"]["correct offsets"]["rows_checked"]
+    assert f"{rows:,}" in silver.__doc__
+    assert str(rows) in readme_text()

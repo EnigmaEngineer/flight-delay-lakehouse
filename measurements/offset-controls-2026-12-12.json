@@ -1,0 +1,93 @@
+{
+  "configurations": {
+    "DEN out one day high": {
+      "arrival_day_offsets": {
+        "-1": 25562,
+        "0": 489485,
+        "1": 48075,
+        "2": 469
+      },
+      "block_positive_violations": 0,
+      "canonicalised": true,
+      "chain_links": 557889,
+      "chain_violations": 19023,
+      "perturbed": {
+        "airport": "DEN",
+        "minutes": 1440,
+        "was": -360
+      },
+      "rows_checked": 563591,
+      "taxi_disagrees": 5
+    },
+    "DEN out one day low": {
+      "arrival_day_offsets": {
+        "-1": 26360,
+        "0": 488592,
+        "1": 47277,
+        "2": 1362
+      },
+      "block_positive_violations": 0,
+      "canonicalised": true,
+      "chain_links": 557889,
+      "chain_violations": 18643,
+      "perturbed": {
+        "airport": "DEN",
+        "minutes": -1440,
+        "was": -360
+      },
+      "rows_checked": 563591,
+      "taxi_disagrees": 5
+    },
+    "DEN out one hour": {
+      "arrival_day_offsets": {
+        "-1": 30,
+        "0": 539412,
+        "1": 24133,
+        "2": 16
+      },
+      "block_positive_violations": 0,
+      "canonicalised": true,
+      "chain_links": 557889,
+      "chain_violations": 583,
+      "perturbed": {
+        "airport": "DEN",
+        "minutes": 60,
+        "was": -360
+      },
+      "rows_checked": 563591,
+      "taxi_disagrees": 53666
+    },
+    "Guam and Saipan left wrapped": {
+      "arrival_day_offsets": {
+        "0": 540060,
+        "1": 23515,
+        "2": 16
+      },
+      "block_positive_violations": 0,
+      "canonicalised": false,
+      "chain_links": 557889,
+      "chain_violations": 10,
+      "perturbed": null,
+      "rows_checked": 563591,
+      "taxi_disagrees": 5
+    },
+    "correct offsets": {
+      "arrival_day_offsets": {
+        "-1": 30,
+        "0": 540001,
+        "1": 23544,
+        "2": 16
+      },
+      "block_positive_violations": 0,
+      "canonicalised": true,
+      "chain_links": 557889,
+      "chain_violations": 5,
+      "perturbed": null,
+      "rows_checked": 563591,
+      "taxi_disagrees": 5
+    }
+  },
+  "measured_on": "2026-12-12",
+  "month": "2026-09",
+  "note": "rows refused by each check, per offset configuration"
+}

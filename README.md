@@ -6,6 +6,8 @@ landing side runs anywhere with Python and no account.
 
 ```
 python scripts/land_months.py --months 3 --through 2026-9
+python scripts/expand_months.py
+python scripts/normalise_month.py --year 2026 --month 9
 ```
 
 ## What is real and what is not
@@ -46,9 +48,100 @@ raw/bts_ontime/year=YYYY/month=MM/YYYY_M.zip        the publisher's archive, unt
       |
       +--> landing manifest in measurements/        committed, the archives are not
       |
+      |  expand the CSV member, stream it, leave the readme behind
       v
-bronze  silver  gold                                 containers exist, nothing writes yet
+bronze/bts_ontime/year=YYYY/month=MM/YYYY_MM_ontime.csv
+      |
+      |  Auto Loader reads this container. Every column a string, rescue on.
+      |  The options and the schema live in flightdelay/bronze.py and the read
+      |  itself needs a Databricks workspace, so nothing here has run it.
+      v
+silver                                               UTC instants, block time, quarantine
+      |
+      |  offsets derived from the schedule, not a timezone table
+      |  three checks, one of which cannot refuse anything
+      v
+gold                                                 rotation chains, not built yet
 ```
+
+## Normalising to UTC
+
+Every time column in the feed is four digits of local wall clock with no date and no
+zone. A rotation chain is one aircraft's flights in the order they happened, so ordering
+them needs instants. Get a zone wrong on one leg and the chain reorders, which raises
+nothing and attributes a propagated delay to the wrong inbound flight.
+
+The feed ships no timezone for any airport and the FAA registry refuses this host, so
+the offsets are derived out of the publisher's own schedule instead of typed from a
+table. For a scheduled flight the elapsed time is a real duration while the two wall
+clocks are read off clocks that disagree, so every route states the difference between
+its two airports. One known offset then propagates across the route graph.
+
+```
+routes 5786, airports 353, reached from one anchor 353
+conflicting assignments 0, offsets that are not a whole hour 0
+```
+
+Phoenix came out at UTC minus seven and Honolulu at minus ten while their neighbours came
+out an hour further forward. That is the daylight saving exception those two places are
+famous for and nothing here was told about it.
+
+### What each check can see
+
+Three checks run over the normalised rows. Two of them are weaker than they look, and the
+table below is why. Each column is the number of rows refused with one airport's offset
+deliberately moved.
+
+```
+offsets used                  block > 0   taxi identity   chain monotonic
+correct offsets                       0               5                 5
+DEN out one hour                      0           53666               583
+DEN out one day high                  0               5             19023
+DEN out one day low                   0               5             18643
+Guam and Saipan left wrapped          0               5                10
+
+rows checked 563591, rotation links 557889
+```
+
+Read it as follows.
+
+`block > 0` reports nothing, ever. The arrival day search only returns a day whose
+instant falls after the departure, so a non positive block time is unreachable. The
+project spec asked for this assertion and in this construction it is the search's own
+postcondition rather than a check on the data.
+
+The taxi identity compares the block time against TaxiOut plus AirTime plus TaxiIn, which
+are three measured durations that no clock reading touches. An offset out by an hour
+shows up on 53,666 rows. An offset out by a whole day shows up on none of them, because
+the day search moves the arrival by the same day it moved the departure and the
+difference survives untouched.
+
+The rotation chain is the only check that sees a whole day, and a whole day is exactly
+what a date line error costs. Guam and Saipan resolve to minus fourteen hours rather than
+plus ten, because the route graph determines an offset only modulo a day. Lifting them
+takes the broken links from 10 to 5.
+
+The five that remain under correct offsets are the publisher's own. Four rows carry an
+ActualElapsedTime that disagrees with their own arrival time by two to sixty minutes, and
+the fifth is a 433 minute Dallas to Baltimore leg overlapping the one before it by 150
+minutes.
+
+### Midnight and 2400
+
+```
+arrival on the day before FlightDate   30
+arrival on FlightDate                  540001
+arrival on the next day                23544
+arrival two days later                 16
+```
+
+An actual time can read 2400, which means the end of the day and not the start of it.
+Reading it as zero moves the instant back twenty four hours. It appears on 251 arrival
+times and 50 departure times in 2026-09 and on no scheduled time at all.
+
+The departure side never guesses at a date. DepDelay is the publisher's signed minute
+difference between the actual and scheduled departure, so adding it to the scheduled
+local time carries the day with it.
 
 ## How a landing is verified
 
@@ -150,9 +243,25 @@ a cluster reports that as a permission error.
 - **The FAA aircraft registry is not reachable from this build host.** The registry
   download answers 403 and the older host answers 503. The aircraft dimension needs that
   file, so it is unbuilt and the route has to be settled before it is.
-- **Nothing reads the landed archives yet.** Auto Loader needs a format it can open and
-  the archives are zips, so an expansion step belongs between them. The containers for
-  bronze and silver and gold exist and nothing writes to them.
+- **The Auto Loader read has never run.** `cloudFiles` is a Databricks source and does
+  not exist in open source Spark, so `flightdelay/bronze.py` is graded as configuration
+  and nothing in this repository has executed a stream. What is checked is the part that
+  goes wrong without a cluster. The schema location and the checkpoint cannot be the same
+  path, every column is declared a string, and the rescued column's name is compared
+  against the real 110 and not assumed to be free.
+- **The silver transform runs in Python and not in Spark.** The arithmetic is graded on
+  563,591 real rows of one month, which is the strongest evidence available here, and it
+  is not evidence that it behaves the same inside a Spark job. Moving it belongs with
+  the Lakeflow pipelines.
+- **One airport's offset comes from outside the data.** The route graph fixes every
+  offset relative to every other and it cannot fix the absolute value, so Atlanta is
+  written down as UTC minus four. Get that one number wrong and all 353 move together,
+  and no check here would notice. The two identities compare differences.
+- **The offsets are one per airport per month.** A month containing a daylight saving
+  transition has two answers for most airports and this returns the more common one. All
+  three landed months sit inside the US daylight saving period, so the assumption holds
+  for them and breaks on the first March or November month landed. The guard for it is
+  written and has never seen a real split, which makes it a guard on paper.
 - **The checksum route trusts the archive directory.** A publisher who rebuilt an archive
   from different content produces a consistent pair of numbers and this route passes it.
   The etag comparison is the only signal and it is weaker than a check.
@@ -169,8 +278,16 @@ a cluster reports that as a permission error.
   sentinel's value rather than its property, and a split bound. No other module here has
   been graded.
 - **The header probe reads names and not types.** A column present and holding something
-  other than what it held last month passes. BTS records times as local HHMM with 2400 as
-  a valid value, so the type work is where the real trouble is and it is not written yet.
+  other than what it held last month passes. The time columns now have a parser that
+  refuses anything that is not a four digit local time, so the worst of this is closed on
+  the columns silver reads and open on the rest.
+- **Five rows a month disagree with themselves and are passed through.** Four carry an
+  ActualElapsedTime inconsistent with their own arrival time and one is a 433 minute
+  Dallas to Baltimore leg. They are counted and reported and they are not quarantined,
+  because a row the publisher got wrong is still the publisher's row, and the
+  attribution gets graded against what the publisher reported.
+- **Nothing in silver is written to disk yet.** The transform reports counts and the
+  rows go nowhere. A Delta write belongs here and the table layout is unsettled.
 
 ## Layout
 
@@ -179,8 +296,9 @@ flightdelay/      landing client. Standard library only, because this runs befor
                   cluster exists and a dependency there would have to be installed on
                   whatever is doing the landing.
 infra/            Terraform. Validated, never applied.
-scripts/          the landing entry point and the measurement script.
+scripts/          the landing entry point, the expansion and normalisation drivers,
+                  and the measurement and control scripts.
 tests/            pytest. Every check is graded by breaking a file the way it claims to
                   catch, rather than by passing it a good one.
-measurements/     committed figures and the landing manifest.
+measurements/     committed figures, the landing manifest and the control table.
 ```
