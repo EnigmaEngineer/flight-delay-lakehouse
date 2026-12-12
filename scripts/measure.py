@@ -7,10 +7,8 @@ Every figure printed here is computed in this process from files on disk or from
 live response. The README quotes this stdout verbatim and a test rebuilds each line
 from the manifest, so a figure cannot drift between the document and the record.
 
-The overwrite guard is deliberately narrower than refusing any untracked file. A
-manifest already carrying today's date is this run's earlier output or a dead run's
-output from today, and in both cases today's run is the authority on today's figures.
-A manifest carrying an older date is a previous day's record and gets refused.
+The overwrite guard moved to flightdelay/records.py once three other scripts here
+started writing records of their own. Its rule and the reasoning are in that module.
 """
 
 from __future__ import annotations
@@ -27,6 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 from flightdelay import manifest, schema_probe, verify  # noqa: E402
+from flightdelay.records import RefusedOverwrite, guard_overwrite  # noqa: E402
 from flightdelay.bts_source import DATASET, Month  # noqa: E402
 from flightdelay import fetch  # noqa: E402
 
@@ -34,27 +33,11 @@ MEASUREMENTS = REPO / "measurements"
 MISSING_MONTH = Month(2026, 10)
 
 
-class RefusedOverwrite(Exception):
-    pass
-
-
 def landing_manifest_path() -> Path:
     found = sorted(MEASUREMENTS.glob("landing-*.json"))
     if not found:
         raise SystemExit("no landing manifest, run scripts/land_months.py first")
     return found[-1]
-
-
-def guard_overwrite(path: Path, today: str) -> None:
-    if not path.exists():
-        return
-    existing = json.loads(path.read_text(encoding="utf-8"))
-    was = existing.get("measured_on")
-    if was != today:
-        raise RefusedOverwrite(
-            f"{path} carries {was} and today is {today}. "
-            "A previous day's record is not this run's to replace."
-        )
 
 
 def compression(landing: dict) -> dict:
