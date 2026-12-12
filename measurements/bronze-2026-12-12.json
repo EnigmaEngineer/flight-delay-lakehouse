@@ -1,0 +1,30 @@
+{
+  "measured_on": "2026-12-12",
+  "months": [
+    {
+      "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_7.csv",
+      "destination": "/sessions/rcw-011yye9canujxafjfxehrflk/mnt/Projects/flight-delay-lakehouse/landing/bronze/bts_ontime/year=2026/month=07/2026_07_ontime.csv",
+      "declared_size": 286311394,
+      "written_size": 286311394,
+      "month": "2026-07",
+      "source": "landing/raw/bts_ontime/year=2026/month=07/2026_7.zip"
+    },
+    {
+      "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_8.csv",
+      "destination": "/sessions/rcw-011yye9canujxafjfxehrflk/mnt/Projects/flight-delay-lakehouse/landing/bronze/bts_ontime/year=2026/month=08/2026_08_ontime.csv",
+      "declared_size": 275779587,
+      "written_size": 275779587,
+      "month": "2026-08",
+      "source": "landing/raw/bts_ontime/year=2026/month=08/2026_8.zip"
+    },
+    {
+      "member": "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_2026_9.csv",
+      "destination": "/sessions/rcw-011yye9canujxafjfxehrflk/mnt/Projects/flight-delay-lakehouse/landing/bronze/bts_ontime/year=2026/month=09/2026_09_ontime.csv",
+      "declared_size": 258296398,
+      "written_size": 258296398,
+      "month": "2026-09",
+      "source": "landing/raw/bts_ontime/year=2026/month=09/2026_9.zip"
+    }
+  ],
+  "total_bronze_bytes": 820387379
+}
