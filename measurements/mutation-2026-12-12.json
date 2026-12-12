@@ -1,0 +1,133 @@
+{
+  "measured_on": "2026-12-12",
+  "note": "Mutation grading of the five modules added for the bronze and silver layers. Transcribed from mutate.py stdout, which writes no file of its own, so the figures here are typed and the tool output in the changelog entry is the primary record.",
+  "oracle": "the whole suite, tests/run_all.py",
+  "suite_checks_before": 97,
+  "suite_checks_after": 241,
+  "control_seconds": 1.0,
+  "modules": {
+    "flightdelay/timeofday.py": {
+      "sites": 36,
+      "killed_first_pass": 32,
+      "killed_after_fixes": 36,
+      "survivors_after": []
+    },
+    "flightdelay/silver.py": {
+      "sites": 34,
+      "killed_first_pass": 28,
+      "killed_after_fixes": 34,
+      "survivors_after": []
+    },
+    "flightdelay/bronze.py": {
+      "sites": 10,
+      "killed_first_pass": 8,
+      "killed_after_fixes": 10,
+      "survivors_after": []
+    },
+    "flightdelay/airport_offsets.py": {
+      "sites": 28,
+      "killed_first_pass": 23,
+      "killed_after_fixes": 25,
+      "survivors_after": [
+        {
+          "site": 0,
+          "applied": "int 240 to 241",
+          "what": "DEFAULT_ANCHOR_OFFSET",
+          "verdict": "cannot be graded here",
+          "evidence": "the route graph fixes every offset relative to every other and the two identities compare differences, so moving the anchor moves all 353 airports together and no check in the repository can see it. This survivor is the evidence for the limitation the README states."
+        },
+        {
+          "site": 3,
+          "applied": "binop Add",
+          "what": "the fold in centred",
+          "verdict": "provably equivalent",
+          "evidence": "(d + 720) and (d - 720) differ by 1440 and the expression takes them modulo 1440, so the two forms are congruent for every input"
+        },
+        {
+          "site": 9,
+          "applied": "int 1 to 2",
+          "what": "most_common(1) in modal_shifts",
+          "verdict": "provably equivalent",
+          "evidence": "most_common(2)[0][0] and most_common(1)[0][0] are the same element, since the argument caps the list length and the index takes the head"
+        }
+      ]
+    },
+    "flightdelay/expand.py": {
+      "sites": 12,
+      "killed_first_pass": 7,
+      "killed_after_fixes": 9,
+      "survivors_after": [
+        {
+          "site": 0,
+          "applied": "int 1 to 2",
+          "what": "COPY_CHUNK",
+          "verdict": "equivalent",
+          "evidence": "the bytes written are identical at any chunk size and the suite exercises a chunk of 8 against a 62 byte member, so the read loop runs multiple passes"
+        },
+        {
+          "site": 1,
+          "applied": "int 20 to 21",
+          "what": "COPY_CHUNK shift",
+          "verdict": "equivalent",
+          "evidence": "same reason as site 0"
+        },
+        {
+          "site": 11,
+          "applied": "flip bool",
+          "what": "missing_ok on the staging unlink in the failure path",
+          "verdict": "unreachable",
+          "evidence": "the unlink only runs after the write loop has created the staging file, so the file always exists when it is removed and missing_ok never decides anything"
+        }
+      ]
+    },
+    "flightdelay/records.py": {
+      "sites": 8,
+      "killed_first_pass": 7,
+      "killed_after_fixes": 7,
+      "survivors_after": [
+        {
+          "site": 5,
+          "applied": "int 2 to 3",
+          "what": "the json indent",
+          "verdict": "cosmetic",
+          "evidence": "the byte identity check writes both records through this function, so it compares two files indented the same way and cannot see the width"
+        }
+      ]
+    },
+    "flightdelay/bts_source.py": {
+      "sites": 9,
+      "killed_first_pass": 2,
+      "killed_after_fixes": 9,
+      "survivors_after": [],
+      "note": "graded because the bronze layer imports it, which is the condition ot-278 set. Seven of nine sites survived on the first pass and all of them were in months_back, the function that decides which months get landed."
+    },
+    "flightdelay/adls_layout.py": {
+      "sites": 6,
+      "killed_first_pass": 6,
+      "killed_after_fixes": 6,
+      "survivors_after": [],
+      "note": "graded for the same reason as bts_source and it was already covered by the Terraform cross check."
+    }
+  },
+  "totals": {
+    "sites": 143,
+    "killed_first_pass": 113,
+    "killed_after_fixes": 136,
+    "survived_after_fixes": 7
+  },
+  "fixes_the_pass_produced": [
+    "parse_hhmm required at most four digits and the hours check already refused everything longer, so the guard was redundant. Measured every non empty time value in 2026-09 across six columns, 3,401,824 of them, and all are exactly four characters. The guard is now len != 4 and it does work.",
+    "bronze_schema_columns renamed the trailing blank column by negative index and nothing checked which column it landed on. Renaming the wrong one would drop a real column name and leave a blank, at the same width.",
+    "as_hhmm split the hour at sixty and no fixture distinguished sixty from sixty one. 0100 is the value that does.",
+    "the arrival day search reached two days past FlightDate on 16 real rows and no test covered it.",
+    "five frozen dataclasses were frozen with nothing asserting it.",
+    "the zero minute turnaround boundary on the rotation chain check was undecided and is now pinned.",
+    "chain_link_count counted a single flight tail as a link, which would have inflated the denominator the violation count is read against.",
+    "months_back had no test at all and seven of nine sites in bts_source.py survived. Sixteen checks now cover the year rollover, the oldest first ordering and the two spellings of a month.",
+    "the record overwrite guard had been copied, not moved, so scripts/measure.py defined its own on top of the import and both would have passed their own tests. A check now asserts the two names are the same object."
+  ],
+  "still_ungraded": [
+    "flightdelay/fetch.py at 172 lines",
+    "flightdelay/manifest.py at 107 lines"
+  ]
+}
