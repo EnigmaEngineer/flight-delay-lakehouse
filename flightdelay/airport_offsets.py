@@ -38,9 +38,10 @@ guard and it is not clever. It asks whether any route disagrees with itself.
 from __future__ import annotations
 
 import collections
+import csv
 from dataclasses import dataclass, field
 
-from .timeofday import MINUTES_PER_DAY
+from .timeofday import MINUTES_PER_DAY, parse_hhmm
 
 #: The anchor. One airport's offset has to come from outside the data, and one is all
 #: the graph needs. Atlanta is Eastern, and these months are inside the US daylight
@@ -203,3 +204,37 @@ def check_single_regime(graph: OffsetGraph, tolerance: int = 0) -> list:
         if values[-1] - values[0] > tolerance:
             out.append((route, tally))
     return out
+
+def graph_from_schedule(rows) -> OffsetGraph:
+    """Build the route graph from scheduled rows.
+
+    This lived in scripts/normalise_month.py until 2026-12-14, when a third script
+    needed it. The 2026-12-01 note says the builder between the code and a published
+    number is the one nobody grades, and a function copied into three scripts is that
+    with extra steps. Moved here so a mutation pass reaches it.
+
+    Takes rows rather than a path so the tests can hand it dicts. Use
+    graph_from_month for a file.
+
+    A row missing any of the three schedule columns is skipped. A scheduled flight with
+    no scheduled elapsed time states nothing about the two offsets.
+    """
+    graph = OffsetGraph()
+    for row in rows:
+        dep = parse_hhmm(row.get("CRSDepTime"))
+        arr = parse_hhmm(row.get("CRSArrTime"))
+        elapsed = (row.get("CRSElapsedTime") or "").strip()
+        if dep is None or arr is None or not elapsed:
+            continue
+        graph.add(row["Origin"], row["Dest"], dep, arr, int(float(elapsed)))
+    return graph
+
+
+def graph_from_month(path) -> OffsetGraph:
+    """Stream one bronze month into the graph.
+
+    utf-8-sig because the publisher ships a byte order mark and the first column name
+    is otherwise unmatchable.
+    """
+    with open(path, newline="", encoding="utf-8-sig") as fh:
+        return graph_from_schedule(csv.DictReader(fh))

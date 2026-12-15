@@ -36,22 +36,8 @@ from flightdelay.silver import (  # noqa: E402
     taxi_identity,
     transform,
 )
-from flightdelay.timeofday import parse_hhmm  # noqa: E402
 
 LANDING = ROOT / "landing"
-
-
-def graph_from(path: Path) -> ao.OffsetGraph:
-    graph = ao.OffsetGraph()
-    with open(path, newline="", encoding="utf-8-sig") as fh:
-        for row in csv.DictReader(fh):
-            dep = parse_hhmm(row.get("CRSDepTime"))
-            arr = parse_hhmm(row.get("CRSArrTime"))
-            elapsed = (row.get("CRSElapsedTime") or "").strip()
-            if dep is None or arr is None or not elapsed:
-                continue
-            graph.add(row["Origin"], row["Dest"], dep, arr, int(float(elapsed)))
-    return graph
 
 
 CONTROL_ORDER = (
@@ -135,7 +121,7 @@ def main() -> int:
         print(f"{source} is not there. Run scripts/expand_months.py first.")
         return 2
 
-    graph = graph_from(source)
+    graph = ao.graph_from_month(source)
     solution = ao.solve(graph, args.anchor, args.anchor_offset)
     offsets = dict(solution.offsets)
     if args.no_canonicalise:

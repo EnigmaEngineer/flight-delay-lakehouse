@@ -121,3 +121,78 @@ def test_a_solution_reports_the_anchor_it_was_given():
     graph = _graph([("ATL", "ORD", -60, 3)])
     assert ao.solve(graph, "ATL", -240).offsets["ATL"] == -240
     assert ao.solve(graph, "ATL", -300).offsets["ORD"] == -360
+
+
+# graph_from_schedule moved here from scripts/normalise_month.py on 2026-12-14 so that a
+# third script could reach it. The move was made to put it somewhere a grading pass
+# could see, and it arrived with no checks on it, which is the whole of what these add.
+
+
+def _rows(*triples):
+    """Rows shaped the way DictReader hands them over, which is all strings."""
+    return [
+        {"Origin": o, "Dest": d, "CRSDepTime": dep, "CRSArrTime": arr, "CRSElapsedTime": el}
+        for o, d, dep, arr, el in triples
+    ]
+
+
+def test_a_scheduled_row_becomes_one_route_reading():
+    graph = ao.graph_from_schedule(_rows(("ATL", "ORD", "0800", "0900", "120")))
+    assert set(graph.shifts) == {("ATL", "ORD")}
+    assert sum(graph.shifts[("ATL", "ORD")].values()) == 1
+
+
+def test_two_rows_on_one_route_tally_rather_than_overwrite():
+    # The tally is the thing disagreeing_routes reads, so a row that replaces instead
+    # of adding would hide a daylight saving transition.
+    graph = ao.graph_from_schedule(
+        _rows(("ATL", "ORD", "0800", "0900", "120"), ("ATL", "ORD", "1000", "1100", "120"))
+    )
+    assert sum(graph.shifts[("ATL", "ORD")].values()) == 2
+
+
+def test_a_row_with_no_scheduled_elapsed_time_is_skipped():
+    # It states nothing about either offset, and int('') would raise.
+    assert ao.graph_from_schedule(_rows(("ATL", "ORD", "0800", "0900", ""))).shifts == {}
+
+
+def test_a_row_with_a_blank_departure_is_skipped():
+    assert ao.graph_from_schedule(_rows(("ATL", "ORD", "", "0900", "120"))).shifts == {}
+
+
+def test_a_row_with_a_blank_arrival_is_skipped():
+    assert ao.graph_from_schedule(_rows(("ATL", "ORD", "0800", "", "120"))).shifts == {}
+
+
+def test_a_fractional_elapsed_time_is_accepted():
+    # The publisher ships these as 120.00 in some months.
+    graph = ao.graph_from_schedule(_rows(("ATL", "ORD", "0800", "0900", "120.00")))
+    assert sum(graph.shifts[("ATL", "ORD")].values()) == 1
+
+
+def test_a_malformed_time_raises_rather_than_being_skipped():
+    # A three digit time parses as a plausible morning, so the skip list is for empty
+    # fields only. A format change is the thing to surface.
+    import pytest
+
+    from flightdelay.timeofday import TimeOfDayError
+
+    with pytest.raises(TimeOfDayError):
+        ao.graph_from_schedule(_rows(("ATL", "ORD", "800", "0900", "120")))
+
+
+def test_the_file_reader_and_the_row_reader_agree(tmp_path):
+    # graph_from_month is graph_from_schedule plus a file handle, and the encoding is
+    # the only thing it adds. A byte order mark makes the first column unmatchable.
+    import csv as _csv
+
+    path = tmp_path / "month.csv"
+    with open(path, "w", newline="", encoding="utf-8-sig") as fh:
+        writer = _csv.DictWriter(
+            fh, fieldnames=["Origin", "Dest", "CRSDepTime", "CRSArrTime", "CRSElapsedTime"]
+        )
+        writer.writeheader()
+        writer.writerows(_rows(("ATL", "ORD", "0800", "0900", "120")))
+    assert ao.graph_from_month(path).shifts == ao.graph_from_schedule(
+        _rows(("ATL", "ORD", "0800", "0900", "120"))
+    ).shifts
