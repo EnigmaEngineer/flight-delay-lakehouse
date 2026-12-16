@@ -177,3 +177,80 @@ def test_the_rows_checked_figure_appears_once_and_agrees():
     rows = controls_record()["configurations"]["correct offsets"]["rows_checked"]
     assert f"{rows:,}" in silver.__doc__
     assert str(rows) in readme_text()
+
+
+# The gold section was prose that nothing read until 2026-12-16. The run that wrote it
+# said so in the README's own limitations list, which is an honest note and not a gate.
+# Thirteen figures sat in it and any of them could be edited with the suite still green.
+
+GOLD_SECTION_HEADING = "## The gold star schema"
+
+
+def gold_record() -> dict:
+    records = sorted((REPO / "measurements").glob("gold-*.json"))
+    assert records, "no gold record to grade the README against"
+    return json.loads(records[-1].read_text(encoding="utf-8"))
+
+
+def gold_section() -> str:
+    text = readme_text()
+    start = text.index(GOLD_SECTION_HEADING)
+    rest = text[start + len(GOLD_SECTION_HEADING):]
+    end = rest.find("\n## ")
+    return rest if end == -1 else rest[:end]
+
+
+#: Figure in the newest gold record against the way the section writes it. The spelled
+#: ones are spelled in the prose because they are small, so they are graded as words.
+SPELLED = {5: "Five", 7: "seven"}
+
+
+def _as_written(value: int) -> str:
+    return SPELLED.get(value, f"{value:,}")
+
+
+def gold_figures(record: dict) -> list:
+    status = record["link_status"]
+    gaps = record["discontinuities"]
+    key = record["natural_key"]
+    ground = record["ground_minutes_on_usable_links"]
+    return [
+        ("silver_rows", record["silver_rows"]),
+        ("link_status.linked", status["linked"]),
+        ("link_status.first_in_window", status["first_in_window"]),
+        ("link_status.discontinuous", status["discontinuous"]),
+        ("link_status.overlapping", status["overlapping"]),
+        ("discontinuities.held_leg_in_the_gap_with_slack", gaps["with_a_held_leg_inside_the_gap_or_a_day_either_side"]),
+        ("discontinuities.held_leg_in_the_gap", gaps["with_a_held_leg_inside_the_gap"]),
+        ("discontinuities.held_leg_anywhere_in_the_month", gaps["with_a_held_leg_anywhere_in_the_month"]),
+        ("discontinuities.unexplained", gaps["unexplained"]),
+        ("natural_key.tuples_with_more_than_one_leg", key["tuples_with_more_than_one_leg"]),
+        ("natural_key.legs_under_those_tuples", key["legs_under_those_tuples"]),
+        ("natural_key.worst_tuple_leg_count", key["worst_tuple_leg_count"]),
+        ("ground.p05", ground["p05"]),
+        ("ground.p50", ground["p50"]),
+        ("ground.p95", ground["p95"]),
+    ]
+
+
+@pytest.mark.parametrize(
+    "name,value",
+    gold_figures(gold_record()),
+    ids=[name for name, _ in gold_figures(gold_record())],
+)
+def test_a_gold_figure_in_the_prose_matches_the_record(name, value):
+    assert _as_written(value) in gold_section(), (
+        f"{name} is {_as_written(value)} in the record and the gold section does not say it"
+    )
+
+
+def test_the_gold_section_quotes_no_count_the_record_does_not_carry():
+    # The other direction. A figure deleted from the record, or invented in the prose,
+    # is invisible to the check above because that one only looks for what is there.
+    known = {_as_written(value) for _, value in gold_figures(gold_record())}
+    known |= {f"{value:,}" for _, value in gold_figures(gold_record())}
+    # Counts only. A year, a percentile label and a bare small number in a sentence are
+    # not claims about the batch, and the figures this section makes are all four digits
+    # or more or are in the spelled set.
+    quoted = set(re.findall(r"\b\d{1,3}(?:,\d{3})+\b", gold_section()))
+    assert quoted <= known, f"the gold section quotes {sorted(quoted - known)} and the record does not"

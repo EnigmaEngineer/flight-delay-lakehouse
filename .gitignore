@@ -14,3 +14,7 @@ crash.log
 # Landed source files. These are published by BTS and are not ours to redistribute.
 # The landing manifest under measurements/ is what gets committed instead.
 landing/
+
+# Write probes. A run on this host checks the mount is writable before it builds, and
+# the session disk being full is frequent enough that the check stays.
+.writeprobe

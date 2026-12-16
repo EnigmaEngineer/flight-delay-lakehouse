@@ -183,6 +183,54 @@ released with a web page of roughly 100 KB, which is a believable file size, so 
 step that treats the status as advisory writes an error page under a month prefix and
 nothing downstream notices until a parse fails three layers later.
 
+## The gold star schema
+
+One row per scheduled flight leg, four dimensions around it, and the rotation chain the
+propagated delay attribution is built on. `scripts/build_gold.py --year 2026 --month 9` writes the
+five tables under `landing/gold` and the Databricks DDL under `warehouse/`. The column
+lists live in `flightdelay/star.py` and both outputs render from them, because a column
+list written once in SQL and once in a writer is a namespace joined by nobody.
+
+```
+                         dim_date
+                            |
+     dim_airport ---- fact_flight_leg ---- dim_carrier
+   origin and dest           |
+     in two roles       dim_aircraft
+```
+
+**The grain is the leg and not the flight number.** The tuple a reader reaches for is
+carrier and flight number and date, and in September it is not unique. 89,458 of those
+tuples carry more than one leg and 183,341 legs sit under them, with one tuple carrying
+seven. That is a through flight reported as its separate legs. Origin is in the business
+key for that reason rather than because it reads better.
+
+**The chain is one aircraft's legs in the order they happened.** Sorting them is this
+module's own choice, so nothing here grades the order back. What is graded is the pair of
+columns the sort never touches. The previous leg's destination against this leg's origin,
+and the previous leg's arrival against this leg's departure.
+
+**Why a leg has no usable inbound is the attribution's denominator.** Of 563,591 legs, 550,985
+have a previous leg that lands where they depart before they depart. 5,702 are the first
+leg that tail flew inside the month. 6,899 are discontinuous, which means the aircraft
+landed somewhere other than where it next departed. Five overlap, which means the
+publisher disagrees with itself about one of them.
+
+A held leg accounts for 2,155 of those 6,899. A cancelled or diverted leg gets
+quarantined in silver, and if one departs from the airport the chain is missing then the
+gap is this pipeline's own doing. 4,744 are left over and they are a carrier this feed
+does not cover, a ferry flight, or a defect. That number is not explained yet.
+
+**The held leg has to have flown in the gap.** Asking only whether the tail ever departed
+that airport in the month answers 2,637, and a gap in this data runs up to 27 days, so
+over that span the question is barely a constraint. Requiring the held leg to fall
+between the inbound arrival and this departure answers 1,947. The published 2,155 allows
+a day either side, because `FlightDate` is a local calendar date and the two bounds are
+UTC instants. All three are in the gold record.
+
+**Ground time on the usable links** runs 35 minutes at the fifth percentile, 74 at the
+median and 783 at the ninety fifth. The long tail is an aircraft sitting overnight.
+
 ## Measured
 
 Every number here is this machine today. `scripts/measure.py` produces the block and a
@@ -286,8 +334,33 @@ a cluster reports that as a permission error.
   Dallas to Baltimore leg. They are counted and reported and they are not quarantined,
   because a row the publisher got wrong is still the publisher's row, and the
   attribution gets graded against what the publisher reported.
-- **Nothing in silver is written to disk yet.** The transform reports counts and the
-  rows go nowhere. A Delta write belongs here and the table layout is unsettled.
+- **The gold tables are CSV and not Delta.** There is no Spark and no `deltalake`
+  package on this host. The local tables carry the same column names and the same grain
+  as the Delta tables the DDL creates, so what is deferred is the file format and not the
+  model. The DDL itself has never been executed.
+- **The whole month is held in memory to build the chain.** The chain pass needs every
+  leg of one tail number in one place, so `build_gold.py` keeps half a million silver
+  rows and sorts them. That is the honest ceiling of this script. A Spark job would not
+  need it and moving the transform there is the Lakeflow line.
+- **The aircraft dimension holds its unknown member and nothing else.** Every fact row
+  points at that member. The dimension is declared rather than omitted so the attribution does not
+  change shape when the registry lands, and the gap is visible in the data instead of
+  only in this list.
+- **4,744 chain discontinuities have no explanation.** A quarantined leg that flew in
+  the gap accounts for 2,155 of the 6,899 and the rest are unaccounted for. The
+  candidates are a carrier outside this feed and a ferry flight, and neither has been
+  measured.
+- **The placeholder tail list has never matched anything.** `flightdelay/gold.py` treats
+  five values as meaning no registration and September contains none of them. The list
+  is a guess that has not been contradicted, which is not the same as a list derived from
+  the data.
+- **The gold figures above are prose and not a rendered block.** The measured fence is
+  rebuilt from `measurements/latest.json` line for line. The gold section is prose, so
+  what grades it is thirteen figures read out of the newest `measurements/gold-*.json`
+  and looked for in the section, plus a check that the section quotes no thousands
+  separated number the record does not carry. That is weaker than rebuilding the text.
+  A sentence can still be wrong about what a figure means, and a number under a thousand
+  that is not in the spelled set is not graded at all.
 
 ## Layout
 
