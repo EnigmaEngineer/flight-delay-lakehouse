@@ -1,0 +1,88 @@
+{
+  "discontinuities": {
+    "discontinuous_links": 6899,
+    "unexplained": 4744,
+    "with_a_held_leg_anywhere_in_the_month": 2637,
+    "with_a_held_leg_inside_the_gap": 1947,
+    "with_a_held_leg_inside_the_gap_or_a_day_either_side": 2155
+  },
+  "distinct_tails": 5702,
+  "fact_inbound_coverage": {
+    "discontinuous": {
+      "rows": 6899,
+      "with_an_inbound_leg_id": 6899
+    },
+    "first_in_window": {
+      "rows": 5702,
+      "with_an_inbound_leg_id": 0
+    },
+    "linked": {
+      "rows": 550985,
+      "with_an_inbound_leg_id": 550985
+    },
+    "overlapping": {
+      "rows": 5,
+      "with_an_inbound_leg_id": 5
+    }
+  },
+  "ground_minutes_on_usable_links": {
+    "p05": 35,
+    "p50": 74,
+    "p95": 783
+  },
+  "late_aircraft": {
+    "legs_blamed_on_late_aircraft": 67911,
+    "mean_minutes_with_a_usable_inbound": 52.4,
+    "mean_minutes_with_no_inbound": 134.4,
+    "minutes_blamed": 3704350.0,
+    "minutes_with_a_usable_inbound": 3461500.0,
+    "minutes_with_no_inbound_in_this_data": 242850.0,
+    "of_those_with_a_usable_inbound": 66104,
+    "of_those_with_no_inbound_in_this_data": 1807
+  },
+  "leg_id_collisions": 0,
+  "link_status": {
+    "discontinuous": 6899,
+    "first_in_window": 5702,
+    "linked": 550985,
+    "no_tail": 0,
+    "overlapping": 5
+  },
+  "measured_on": "2026-12-16",
+  "month": "2026-09",
+  "natural_key": {
+    "distinct_tuples": 469708,
+    "legs_under_those_tuples": 183341,
+    "tuples_with_more_than_one_leg": 89458,
+    "worst_tuple_leg_count": 7
+  },
+  "quarantined": {
+    "cancelled": 4864,
+    "diverted": 1811
+  },
+  "rows_read": 570266,
+  "silver_rows": 563591,
+  "tables": {
+    "dim_aircraft": {
+      "path": "landing/gold/dim_aircraft/dim_aircraft.csv",
+      "rows": 1
+    },
+    "dim_airport": {
+      "path": "landing/gold/dim_airport/dim_airport.csv",
+      "rows": 353
+    },
+    "dim_carrier": {
+      "path": "landing/gold/dim_carrier/dim_carrier.csv",
+      "rows": 12
+    },
+    "dim_date": {
+      "path": "landing/gold/dim_date/dim_date.csv",
+      "rows": 30
+    },
+    "fact_flight_leg": {
+      "path": "landing/gold/fact_flight_leg/fact_flight_leg.csv",
+      "rows": 563591
+    }
+  },
+  "tail_placeholders_found": {}
+}
