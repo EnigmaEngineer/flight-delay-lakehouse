@@ -1,0 +1,312 @@
+{
+  "bronze_rows": 570266,
+  "dashboard": {
+    "tables_loaded": {
+      "dim_aircraft": 1,
+      "dim_airport": 353,
+      "dim_carrier": 12,
+      "dim_date": 30,
+      "fact_flight_leg": 563591,
+      "quarantine_flight_leg": 6675
+    },
+    "text_column_control": {
+      "bands": {
+        "180 or more": 216176,
+        "30 to 59": 245817,
+        "negative, the legs overlap": 6904,
+        "under 30": 88992
+      },
+      "note": "Every figure here is wrong. The before state of the typed loader, measured rather than remembered. An absent ground time is the empty string here and the empty string sorts below every band bound, so the 6,899 discontinuous legs were reported as aircraft that departed before they landed.",
+      "rows_banded": 557889,
+      "the_null_filter_alone_changes_nothing_here": true
+    },
+    "tiles": {
+      "carrier_late_aircraft": {
+        "columns": [
+          "carrier",
+          "legs",
+          "late_aircraft_minutes",
+          "mean_arrival_delay"
+        ],
+        "first_rows": [
+          {
+            "carrier": "AA",
+            "late_aircraft_minutes": 868282.0,
+            "legs": 79814,
+            "mean_arrival_delay": 14.42
+          },
+          {
+            "carrier": "WN",
+            "late_aircraft_minutes": 776158.0,
+            "legs": 109894,
+            "mean_arrival_delay": 9.2
+          },
+          {
+            "carrier": "UA",
+            "late_aircraft_minutes": 466967.0,
+            "legs": 70782,
+            "mean_arrival_delay": 9.04
+          },
+          {
+            "carrier": "DL",
+            "late_aircraft_minutes": 295496.0,
+            "legs": 84617,
+            "mean_arrival_delay": 4.0
+          },
+          {
+            "carrier": "F9",
+            "late_aircraft_minutes": 234518.0,
+            "legs": 17925,
+            "mean_arrival_delay": 14.47
+          }
+        ],
+        "row_count": 12
+      },
+      "daily_late_aircraft": {
+        "columns": [
+          "full_date",
+          "legs",
+          "late_aircraft_minutes"
+        ],
+        "first_rows": [
+          {
+            "full_date": "2026-09-01",
+            "late_aircraft_minutes": 66884.0,
+            "legs": 17450
+          },
+          {
+            "full_date": "2026-09-02",
+            "late_aircraft_minutes": 103729.0,
+            "legs": 17914
+          },
+          {
+            "full_date": "2026-09-03",
+            "late_aircraft_minutes": 266105.0,
+            "legs": 20129
+          },
+          {
+            "full_date": "2026-09-04",
+            "late_aircraft_minutes": 225340.0,
+            "legs": 20002
+          },
+          {
+            "full_date": "2026-09-05",
+            "late_aircraft_minutes": 65396.0,
+            "legs": 16760
+          }
+        ],
+        "row_count": 30
+      },
+      "ground_time_bands": {
+        "columns": [
+          "band",
+          "legs"
+        ],
+        "first_rows": [
+          {
+            "band": "60 to 179",
+            "legs": 220097
+          },
+          {
+            "band": "30 to 59",
+            "legs": 174884
+          },
+          {
+            "band": "180 or more",
+            "legs": 146167
+          },
+          {
+            "band": "under 30",
+            "legs": 9837
+          },
+          {
+            "band": "negative, the legs overlap",
+            "legs": 5
+          }
+        ],
+        "row_count": 5
+      },
+      "inbound_coverage": {
+        "columns": [
+          "inbound_status",
+          "legs"
+        ],
+        "first_rows": [
+          {
+            "inbound_status": "linked",
+            "legs": 550985
+          },
+          {
+            "inbound_status": "discontinuous",
+            "legs": 6899
+          },
+          {
+            "inbound_status": "first_in_window",
+            "legs": 5702
+          },
+          {
+            "inbound_status": "overlapping",
+            "legs": 5
+          }
+        ],
+        "row_count": 4
+      },
+      "quarantine_by_code": {
+        "columns": [
+          "code",
+          "held_rows"
+        ],
+        "first_rows": [
+          {
+            "code": "cancelled",
+            "held_rows": 4864
+          },
+          {
+            "code": "diverted",
+            "held_rows": 1811
+          }
+        ],
+        "row_count": 2
+      },
+      "worst_origins": {
+        "columns": [
+          "origin",
+          "legs",
+          "mean_departure_delay"
+        ],
+        "first_rows": [
+          {
+            "legs": 7454,
+            "mean_departure_delay": 24.13,
+            "origin": "MIA"
+          },
+          {
+            "legs": 31805,
+            "mean_departure_delay": 23.15,
+            "origin": "ORD"
+          },
+          {
+            "legs": 608,
+            "mean_departure_delay": 23.01,
+            "origin": "BTV"
+          },
+          {
+            "legs": 728,
+            "mean_departure_delay": 22.57,
+            "origin": "JAC"
+          },
+          {
+            "legs": 5993,
+            "mean_departure_delay": 19.71,
+            "origin": "FLL"
+          }
+        ],
+        "row_count": 20
+      }
+    },
+    "unreachable_for_dashboard": []
+  },
+  "expectations": {
+    "declared": [
+      "cancelled",
+      "diverted",
+      "no_offset_for_origin",
+      "no_offset_for_dest",
+      "no_scheduled_departure_time",
+      "no_actual_arrival_time",
+      "no_departure_delay",
+      "no_arrival_day_after_departure"
+    ],
+    "equivalence": {
+      "disagreements": 0,
+      "disagreements_by_pair": {},
+      "python_held": 6675,
+      "rows": 570266,
+      "rules_this_month_did_not_exercise": [
+        "no_offset_for_origin",
+        "no_offset_for_dest",
+        "no_scheduled_departure_time",
+        "no_actual_arrival_time",
+        "no_departure_delay",
+        "no_arrival_day_after_departure"
+      ],
+      "rules_this_month_exercised": [
+        "cancelled",
+        "diverted"
+      ],
+      "sql_held": 6675,
+      "unexpected_disagreements": {}
+    },
+    "expressible": [
+      "cancelled",
+      "diverted",
+      "no_offset_for_origin",
+      "no_offset_for_dest",
+      "no_scheduled_departure_time",
+      "no_actual_arrival_time",
+      "no_departure_delay"
+    ],
+    "not_expressible": [
+      "no_arrival_day_after_departure"
+    ]
+  },
+  "measured_on": "2026-12-18",
+  "month": "2026-09",
+  "unity_catalog": {
+    "inventory": [
+      "flightdelay.gold.dim_date",
+      "flightdelay.gold.dim_airport",
+      "flightdelay.gold.dim_carrier",
+      "flightdelay.gold.dim_aircraft",
+      "flightdelay.gold.fact_flight_leg",
+      "flightdelay.silver.flight_leg",
+      "flightdelay.quarantine.flight_leg",
+      "flightdelay.gold.quarantine_flight_leg"
+    ],
+    "reach": {
+      "flightdelay_analyst": {
+        "flightdelay.gold.dim_aircraft": "whole",
+        "flightdelay.gold.dim_airport": "whole",
+        "flightdelay.gold.dim_carrier": "whole",
+        "flightdelay.gold.dim_date": "whole",
+        "flightdelay.gold.fact_flight_leg": "whole",
+        "flightdelay.gold.quarantine_flight_leg": "whole",
+        "flightdelay.quarantine.flight_leg": "refused",
+        "flightdelay.silver.flight_leg": "refused"
+      },
+      "flightdelay_carrier_analyst": {
+        "flightdelay.gold.dim_aircraft": "whole",
+        "flightdelay.gold.dim_airport": "whole",
+        "flightdelay.gold.dim_carrier": "whole",
+        "flightdelay.gold.dim_date": "whole",
+        "flightdelay.gold.fact_flight_leg": "filtered",
+        "flightdelay.gold.quarantine_flight_leg": "refused",
+        "flightdelay.quarantine.flight_leg": "refused",
+        "flightdelay.silver.flight_leg": "refused"
+      },
+      "flightdelay_dashboard_sp": {
+        "flightdelay.gold.dim_aircraft": "whole",
+        "flightdelay.gold.dim_airport": "whole",
+        "flightdelay.gold.dim_carrier": "whole",
+        "flightdelay.gold.dim_date": "whole",
+        "flightdelay.gold.fact_flight_leg": "whole",
+        "flightdelay.gold.quarantine_flight_leg": "whole",
+        "flightdelay.quarantine.flight_leg": "refused",
+        "flightdelay.silver.flight_leg": "refused"
+      },
+      "flightdelay_engineer": {
+        "flightdelay.gold.dim_aircraft": "whole",
+        "flightdelay.gold.dim_airport": "whole",
+        "flightdelay.gold.dim_carrier": "whole",
+        "flightdelay.gold.dim_date": "whole",
+        "flightdelay.gold.fact_flight_leg": "whole",
+        "flightdelay.gold.quarantine_flight_leg": "whole",
+        "flightdelay.quarantine.flight_leg": "whole",
+        "flightdelay.silver.flight_leg": "whole"
+      }
+    },
+    "unfiltered_exposure": {
+      "flightdelay_carrier_analyst": []
+    }
+  }
+}
