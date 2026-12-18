@@ -28,18 +28,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from flightdelay import airport_offsets as ao  # noqa: E402
-from flightdelay import gold, star, warehouse  # noqa: E402
+from flightdelay import attribution, gold, star, warehouse  # noqa: E402
 from flightdelay.bts_source import DATASET  # noqa: E402
 from flightdelay.expand import bronze_csv  # noqa: E402
 from flightdelay.records import write_record  # noqa: E402
 from flightdelay.silver import Quarantined, transform  # noqa: E402
+from flightdelay.timeofday import parse_hhmm  # noqa: E402
 
 LANDING = ROOT / "landing"
 GOLD_ROOT = LANDING / "gold"
 DDL_PATH = ROOT / "warehouse" / "gold_tables.sql"
 
 
-def silver_flights(source: Path, offsets: dict):
+def silver_flights(
+    source: Path, offsets: dict, causes=None, sched_control=None, block_control=None
+):
     """Every row that normalised, the quarantine reasons, and where the held rows were.
 
     The held rows are kept rather than discarded, because the chain pass needs them. A
@@ -50,6 +53,12 @@ def silver_flights(source: Path, offsets: dict):
     The date is kept with the tail and the airport. Without it a held leg from any day
     of the month answers for any gap, and on 2026-12-16 that turned out to be 690 of the
     2,637 matches this step was reporting. See `explain_discontinuities`.
+
+    The two accumulators are driven from here because this pass is already reading every
+    row. Both grade something other than this pipeline. `causes` grades the publisher's
+    own split of an arrival delay, which is the column the attribution is scored
+    against, and `sched_control` grades the one derived instant the attribution rests
+    on against a column no part of that derivation reads.
     """
     flights = []
     reasons = collections.Counter()
@@ -58,6 +67,8 @@ def silver_flights(source: Path, offsets: dict):
     with open(source, newline="", encoding="utf-8-sig") as fh:
         for row in csv.DictReader(fh):
             rows += 1
+            if causes is not None:
+                causes.observe(row)
             result = transform(row, offsets)
             if isinstance(result, Quarantined):
                 reasons[result.reason.split(" ")[0]] += 1
@@ -69,6 +80,23 @@ def silver_flights(source: Path, offsets: dict):
                     )
             else:
                 flights.append(result)
+                if result.arr_delay_minutes is not None:
+                    sched_arr = result.arr_utc - dt.timedelta(
+                        minutes=result.arr_delay_minutes
+                    )
+                    published = parse_hhmm(row.get("CRSArrTime"))
+                    if sched_control is not None and published is not None:
+                        sched_control.observe(
+                            attribution.scheduled_arrival_wall_minutes(
+                                sched_arr, offsets[result.dest]
+                            ),
+                            published,
+                        )
+                    elapsed = row.get("CRSElapsedTime", "").strip()
+                    if block_control is not None and elapsed:
+                        block_control.observe(
+                            sched_arr, result.sched_dep_utc, float(elapsed)
+                        )
     return rows, flights, reasons, held_departures
 
 
@@ -254,7 +282,16 @@ def main() -> int:
     solution = ao.solve(ao.graph_from_month(source), args.anchor, args.anchor_offset)
     offsets = dict(solution.offsets)
 
-    rows, flights, reasons, held_departures = silver_flights(source, offsets)
+    causes = attribution.CauseReconciliation()
+    sched_control = attribution.ScheduledArrivalControl()
+    block_control = attribution.ScheduledBlockControl()
+    rows, flights, reasons, held_departures = silver_flights(
+        source,
+        offsets,
+        causes=causes,
+        sched_control=sched_control,
+        block_control=block_control,
+    )
     legs, by_id, collisions = legs_from(flights)
     all_links = gold.links(legs)
 
@@ -264,6 +301,10 @@ def main() -> int:
     aircraft_rows = warehouse.dim_aircraft_rows()
     airports, carriers = warehouse.key_lookups(airport_rows, carrier_rows)
     facts = warehouse.fact_rows(all_links, by_id, airports, carriers)
+
+    turns, attribution_skipped = attribution.turns_from(all_links, by_id)
+    attribution_rows = attribution.sweep(turns)
+    attribution_fit = attribution.best_fit(turns)
 
     written = {}
     for table, table_rows in (
@@ -299,6 +340,12 @@ def main() -> int:
         "ground_minutes_on_usable_links": gold.ground_time_percentiles(all_links),
         "natural_key": natural_key_duplicates(flights),
         "late_aircraft": late_aircraft_coverage(all_links, by_id),
+        "answer_key_reconciliation": causes.report(),
+        "scheduled_arrival_control": sched_control.report(),
+        "scheduled_block_control": block_control.report(),
+        "attribution_denominator": attribution_skipped,
+        "attribution_sweep": attribution_rows,
+        "attribution_best_fit": attribution_fit,
         "discontinuities": explain_discontinuities(all_links, held_departures),
         "tail_placeholders_found": placeholders,
         "distinct_tails": len([t for t in tails if gold.normalise_tail(t)]),

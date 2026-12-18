@@ -1,0 +1,221 @@
+{
+  "answer_key_reconciliation": {
+    "causes_do_not_sum_to_it": 12,
+    "causes_given_below_the_floor": 0,
+    "causes_sum_to_the_arrival_delay": 128821,
+    "delayed_past_the_floor_with_no_causes_given": 0,
+    "rows_carrying_all_five_causes": 128833,
+    "worst_disagreement_minutes": 284.0
+  },
+  "attribution_best_fit": {
+    "best_agreement_minutes": 41,
+    "best_agreement_share_of_all_turns": 0.3703,
+    "best_agreement_within_tolerance": 46309,
+    "carrier_total_minutes": 3461500.0,
+    "model_over_carrier_at_best_agreement": 1.177,
+    "model_total_at_best_agreement": 4075907,
+    "total_crossing_minutes": 32,
+    "turns_graded": 125070
+  },
+  "attribution_denominator": {
+    "no_inbound_arrival_delay": 0,
+    "no_reported_cause": 425915,
+    "not_usable": 12606
+  },
+  "attribution_sweep": [
+    {
+      "both_report_minutes": 27723,
+      "carrier_silent_model_not": 4395,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 35.8,
+      "median_absolute_difference": 35.0,
+      "minimum_turn_minutes": 0,
+      "model_silent_carrier_not": 38381,
+      "model_total_minutes": 2059095,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 2439
+    },
+    {
+      "both_report_minutes": 38032,
+      "carrier_silent_model_not": 5541,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 22.6,
+      "median_absolute_difference": 21.0,
+      "minimum_turn_minutes": 15,
+      "model_silent_carrier_not": 28072,
+      "model_total_minutes": 2628125,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 13147
+    },
+    {
+      "both_report_minutes": 42084,
+      "carrier_silent_model_not": 5912,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 18.8,
+      "median_absolute_difference": 17.0,
+      "minimum_turn_minutes": 20,
+      "model_silent_carrier_not": 24020,
+      "model_total_minutes": 2859098,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 19490
+    },
+    {
+      "both_report_minutes": 46214,
+      "carrier_silent_model_not": 6311,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 15.5,
+      "median_absolute_difference": 13.0,
+      "minimum_turn_minutes": 25,
+      "model_silent_carrier_not": 19890,
+      "model_total_minutes": 3112545,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 27591
+    },
+    {
+      "both_report_minutes": 50255,
+      "carrier_silent_model_not": 6803,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 12.9,
+      "median_absolute_difference": 10.0,
+      "minimum_turn_minutes": 30,
+      "model_silent_carrier_not": 15849,
+      "model_total_minutes": 3388826,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 35557
+    },
+    {
+      "both_report_minutes": 59640,
+      "carrier_silent_model_not": 10377,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 12.3,
+      "median_absolute_difference": 9.0,
+      "minimum_turn_minutes": 45,
+      "model_silent_carrier_not": 6464,
+      "model_total_minutes": 4351096,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 44595
+    },
+    {
+      "both_report_minutes": 63111,
+      "carrier_silent_model_not": 18451,
+      "carrier_total_minutes": 3461500.0,
+      "mean_absolute_difference": 21.9,
+      "median_absolute_difference": 20.0,
+      "minimum_turn_minutes": 60,
+      "model_silent_carrier_not": 2993,
+      "model_total_minutes": 5496319,
+      "tolerance_minutes": 15,
+      "turns_graded": 125070,
+      "within_tolerance": 22689
+    }
+  ],
+  "discontinuities": {
+    "discontinuous_links": 6899,
+    "unexplained": 4744,
+    "with_a_held_leg_anywhere_in_the_month": 2637,
+    "with_a_held_leg_inside_the_gap": 1947,
+    "with_a_held_leg_inside_the_gap_or_a_day_either_side": 2155
+  },
+  "distinct_tails": 5702,
+  "fact_inbound_coverage": {
+    "discontinuous": {
+      "rows": 6899,
+      "with_an_inbound_leg_id": 6899
+    },
+    "first_in_window": {
+      "rows": 5702,
+      "with_an_inbound_leg_id": 0
+    },
+    "linked": {
+      "rows": 550985,
+      "with_an_inbound_leg_id": 550985
+    },
+    "overlapping": {
+      "rows": 5,
+      "with_an_inbound_leg_id": 5
+    }
+  },
+  "ground_minutes_on_usable_links": {
+    "p05": 35,
+    "p50": 74,
+    "p95": 783
+  },
+  "late_aircraft": {
+    "legs_blamed_on_late_aircraft": 67911,
+    "mean_minutes_with_a_usable_inbound": 52.4,
+    "mean_minutes_with_no_inbound": 134.4,
+    "minutes_blamed": 3704350.0,
+    "minutes_with_a_usable_inbound": 3461500.0,
+    "minutes_with_no_inbound_in_this_data": 242850.0,
+    "of_those_with_a_usable_inbound": 66104,
+    "of_those_with_no_inbound_in_this_data": 1807
+  },
+  "leg_id_collisions": 0,
+  "link_status": {
+    "discontinuous": 6899,
+    "first_in_window": 5702,
+    "linked": 550985,
+    "no_tail": 0,
+    "overlapping": 5
+  },
+  "measured_on": "2026-12-18",
+  "month": "2026-09",
+  "natural_key": {
+    "distinct_tuples": 469708,
+    "legs_under_those_tuples": 183341,
+    "tuples_with_more_than_one_leg": 89458,
+    "worst_tuple_leg_count": 7
+  },
+  "quarantined": {
+    "cancelled": 4864,
+    "diverted": 1811
+  },
+  "rows_read": 570266,
+  "scheduled_arrival_control": {
+    "derived_matches_published": 563591,
+    "disagreeing": 0,
+    "gap_minutes": {},
+    "rows_compared": 563591,
+    "worst_gap_minutes": 0
+  },
+  "scheduled_block_control": {
+    "derived_block_matches_published": 563582,
+    "disagreeing": 9,
+    "gap_minutes": {
+      "5": 1,
+      "over_5": 8
+    },
+    "rows_compared": 563591,
+    "worst_gap_minutes": 180
+  },
+  "silver_rows": 563591,
+  "tables": {
+    "dim_aircraft": {
+      "path": "landing/gold/dim_aircraft/dim_aircraft.csv",
+      "rows": 1
+    },
+    "dim_airport": {
+      "path": "landing/gold/dim_airport/dim_airport.csv",
+      "rows": 353
+    },
+    "dim_carrier": {
+      "path": "landing/gold/dim_carrier/dim_carrier.csv",
+      "rows": 12
+    },
+    "dim_date": {
+      "path": "landing/gold/dim_date/dim_date.csv",
+      "rows": 30
+    },
+    "fact_flight_leg": {
+      "path": "landing/gold/fact_flight_leg/fact_flight_leg.csv",
+      "rows": 563591
+    }
+  },
+  "tail_placeholders_found": {}
+}
