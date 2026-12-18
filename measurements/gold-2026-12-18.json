@@ -173,8 +173,28 @@
     "worst_tuple_leg_count": 7
   },
   "quarantined": {
-    "cancelled": 4864,
-    "diverted": 1811
+    "by_code": {
+      "cancelled": 4864,
+      "diverted": 1811,
+      "no_actual_arrival_time": 0,
+      "no_arrival_day_after_departure": 0,
+      "no_departure_delay": 0,
+      "no_offset_for_dest": 0,
+      "no_offset_for_origin": 0,
+      "no_scheduled_departure_time": 0
+    },
+    "codes_that_never_fired": [
+      "no_offset_for_origin",
+      "no_offset_for_dest",
+      "no_scheduled_departure_time",
+      "no_actual_arrival_time",
+      "no_departure_delay",
+      "no_arrival_day_after_departure"
+    ],
+    "codes_with_no_declared_expectation": [],
+    "path": "landing/quarantine/flight_leg/flight_leg.csv",
+    "rows_written": 6675,
+    "total": 6675
   },
   "rows_read": 570266,
   "scheduled_arrival_control": {

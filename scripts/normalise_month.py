@@ -148,7 +148,7 @@ def main() -> int:
             rows += 1
             result = transform(row, offsets)
             if isinstance(result, Quarantined):
-                reasons[result.reason.split(" ")[0]] += 1
+                reasons[result.code] += 1
                 continue
             flights.append(result)
             verdict = taxi_identity(row, result.block_minutes)

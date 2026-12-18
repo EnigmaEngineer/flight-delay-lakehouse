@@ -29,6 +29,8 @@ sys.path.insert(0, str(ROOT))
 
 from flightdelay import airport_offsets as ao  # noqa: E402
 from flightdelay import attribution, gold, star, warehouse  # noqa: E402
+from flightdelay import dashboard  # noqa: E402
+from flightdelay import expectations as ex  # noqa: E402
 from flightdelay.bts_source import DATASET  # noqa: E402
 from flightdelay.expand import bronze_csv  # noqa: E402
 from flightdelay.records import write_record  # noqa: E402
@@ -37,13 +39,14 @@ from flightdelay.timeofday import parse_hhmm  # noqa: E402
 
 LANDING = ROOT / "landing"
 GOLD_ROOT = LANDING / "gold"
+QUARANTINE_ROOT = LANDING / "quarantine"
 DDL_PATH = ROOT / "warehouse" / "gold_tables.sql"
 
 
 def silver_flights(
     source: Path, offsets: dict, causes=None, sched_control=None, block_control=None
 ):
-    """Every row that normalised, the quarantine reasons, and where the held rows were.
+    """Every row that normalised, plus the held rows with their reasons and departures.
 
     The held rows are kept rather than discarded, because the chain pass needs them. A
     cancelled leg is the most likely reason an aircraft's next departure is from an
@@ -61,6 +64,7 @@ def silver_flights(
     on against a column no part of that derivation reads.
     """
     flights = []
+    held = []
     reasons = collections.Counter()
     held_departures = set()
     rows = 0
@@ -71,7 +75,8 @@ def silver_flights(
                 causes.observe(row)
             result = transform(row, offsets)
             if isinstance(result, Quarantined):
-                reasons[result.reason.split(" ")[0]] += 1
+                reasons[result.code] += 1
+                held.append(result)
                 tail = gold.normalise_tail(row.get("Tail_Number"))
                 flight_date = row.get("FlightDate", "")
                 if tail and flight_date:
@@ -97,7 +102,7 @@ def silver_flights(
                         block_control.observe(
                             sched_arr, result.sched_dep_utc, float(elapsed)
                         )
-    return rows, flights, reasons, held_departures
+    return rows, flights, reasons, held_departures, held
 
 
 def explain_discontinuities(links, held_departures) -> dict:
@@ -264,6 +269,28 @@ def fact_inbound_coverage(facts) -> dict:
     return dict(sorted(out.items()))
 
 
+def quarantine_report(reasons, held_rows: int, path: Path) -> dict:
+    """Counts by code, with every declared code present even at zero.
+
+    Listing the zeroes is the point. Until today this record reported two buckets and a
+    reader had no way to know there were eight rules or that six of them never fired.
+    Five of the eight also shared one published key, because the count was taken on the
+    reason's first word and five of the reasons start with "no".
+
+    `rows_written` is here so the count and the file cannot drift apart silently.
+    """
+    by_code = {code: reasons.get(code, 0) for code in ex.CODES}
+    unknown = sorted(set(reasons) - set(ex.CODES))
+    return {
+        "by_code": by_code,
+        "total": sum(by_code.values()),
+        "rows_written": held_rows,
+        "codes_that_never_fired": [c for c, n in by_code.items() if n == 0],
+        "codes_with_no_declared_expectation": unknown,
+        "path": str(path.relative_to(ROOT)),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--year", type=int, required=True)
@@ -285,7 +312,7 @@ def main() -> int:
     causes = attribution.CauseReconciliation()
     sched_control = attribution.ScheduledArrivalControl()
     block_control = attribution.ScheduledBlockControl()
-    rows, flights, reasons, held_departures = silver_flights(
+    rows, flights, reasons, held_departures, held = silver_flights(
         source,
         offsets,
         causes=causes,
@@ -317,8 +344,16 @@ def main() -> int:
         path = warehouse.write_table(GOLD_ROOT, table, table_rows)
         written[table.name] = {"rows": len(table_rows), "path": str(path.relative_to(ROOT))}
 
+    quarantine_path = warehouse.write_quarantine(QUARANTINE_ROOT, held)
+
     DDL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    DDL_PATH.write_text(star.schema_sql(args.catalog, args.schema), encoding="utf-8")
+    # The dashboard's view goes in the same file. It reads the quarantine table and the
+    # dashboard principal holds nothing on that schema, so without this the tile reads
+    # a name that nothing creates.
+    DDL_PATH.write_text(
+        star.schema_sql(args.catalog, args.schema) + "\n" + dashboard.view_sql(),
+        encoding="utf-8",
+    )
 
     tails = collections.Counter(
         (f.tail_number or "").strip().upper() for f in flights
@@ -332,7 +367,7 @@ def main() -> int:
         "month": f"{args.year}-{args.month:02d}",
         "rows_read": rows,
         "silver_rows": len(flights),
-        "quarantined": dict(sorted(reasons.items())),
+        "quarantined": quarantine_report(reasons, len(held), quarantine_path),
         "leg_id_collisions": len(collisions),
         "tables": written,
         "link_status": gold.status_counts(all_links),

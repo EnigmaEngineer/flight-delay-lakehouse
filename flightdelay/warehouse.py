@@ -193,3 +193,44 @@ def write_table(root: Path, table: star.Table, rows) -> Path:
         for row in rows:
             writer.writerow(row)
     return out
+
+
+#: The quarantine table's columns. Not part of the star schema, because a quarantined
+#: row never reached silver and has no surrogate keys. It carries enough of the leg to
+#: be joined back to the bronze file by hand.
+QUARANTINE_COLUMNS = (
+    "code",
+    "reason",
+    "flight_date",
+    "carrier",
+    "flight_number",
+    "tail_number",
+    "origin",
+    "dest",
+)
+
+
+def write_quarantine(root: Path, held) -> Path:
+    """Write the held rows under the quarantine container.
+
+    config/containers.json has declared a quarantine container since the first commit and
+    the Terraform creates an external location for it. Until 2026-12-18 nothing wrote to
+    it. The pipeline counted the reasons and dropped the rows, so the measurement record
+    carried a number with nothing behind it and the container was empty.
+
+    That is the gap this fixes. A count of 6,675 held rows is a claim. The rows are the
+    evidence for it and somebody reading the quarantine table can ask why a particular
+    leg is in there, which is the whole reason a quarantine exists rather than a filter.
+
+    No duplicate key check, unlike write_table. A quarantined row has no primary key by
+    construction, and two legs of a through flight on one day genuinely share the
+    carrier and the flight number and the date.
+    """
+    out = Path(root) / "flight_leg" / "flight_leg.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(QUARANTINE_COLUMNS))
+        writer.writeheader()
+        for row in held:
+            writer.writerow({name: getattr(row, name) for name in QUARANTINE_COLUMNS})
+    return out
