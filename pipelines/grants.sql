@@ -1,0 +1,21 @@
+GRANT `USE CATALOG` ON CATALOG flightdelay TO `flightdelay_analyst`;
+GRANT `USE CATALOG` ON CATALOG flightdelay TO `flightdelay_carrier_analyst`;
+GRANT `USE CATALOG` ON CATALOG flightdelay TO `flightdelay_engineer`;
+GRANT `USE CATALOG` ON CATALOG flightdelay TO `flightdelay_dashboard_sp`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.gold TO `flightdelay_analyst`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.gold TO `flightdelay_carrier_analyst`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.gold TO `flightdelay_engineer`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.silver TO `flightdelay_engineer`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.quarantine TO `flightdelay_engineer`;
+GRANT `USE SCHEMA` ON SCHEMA flightdelay.gold TO `flightdelay_dashboard_sp`;
+-- Every gold table, now and later.
+GRANT `SELECT` ON SCHEMA flightdelay.gold TO `flightdelay_analyst`;
+GRANT `SELECT` ON TABLE flightdelay.gold.fact_flight_leg TO `flightdelay_carrier_analyst`;
+GRANT `SELECT` ON TABLE flightdelay.gold.dim_date TO `flightdelay_carrier_analyst`;
+GRANT `SELECT` ON TABLE flightdelay.gold.dim_airport TO `flightdelay_carrier_analyst`;
+GRANT `SELECT` ON TABLE flightdelay.gold.dim_carrier TO `flightdelay_carrier_analyst`;
+GRANT `SELECT` ON TABLE flightdelay.gold.dim_aircraft TO `flightdelay_carrier_analyst`;
+GRANT `SELECT` ON SCHEMA flightdelay.gold TO `flightdelay_engineer`;
+GRANT `SELECT` ON SCHEMA flightdelay.silver TO `flightdelay_engineer`;
+GRANT `SELECT` ON SCHEMA flightdelay.quarantine TO `flightdelay_engineer`;
+GRANT `SELECT` ON SCHEMA flightdelay.gold TO `flightdelay_dashboard_sp`;

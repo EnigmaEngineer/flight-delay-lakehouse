@@ -61,6 +61,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass
 
+from . import expectations as ex
 from .timeofday import arrival_utc, departure_utc, parse_hhmm
 
 
@@ -89,12 +90,21 @@ class Quarantined:
     A reason string rather than an exception. One bad row out of half a million is a
     property of the feed and not an error in the run, and the batch has to finish so
     the count is known. See the 12-06 decision on batch level findings.
+
+    `reason` is prose for a human and carries the airport code where there is one.
+    `code` is the stable key the measurement record counts by. Before 2026-12-18 there
+    was no code and the record keyed on the reason's first word, which put five of
+    these eight under one bucket called "no". It had fired once in three landed months.
     """
 
     reason: str
+    code: str
     origin: str = ""
     dest: str = ""
     flight_date: str = ""
+    carrier: str = ""
+    flight_number: str = ""
+    tail_number: str = ""
 
 
 def _number(text: str | None):
@@ -116,33 +126,42 @@ def transform(row: dict, offsets: dict):
     origin, dest = row.get("Origin", ""), row.get("Dest", "")
     flight_date_text = row.get("FlightDate", "")
 
-    def reject(reason):
-        return Quarantined(reason=reason, origin=origin, dest=dest, flight_date=flight_date_text)
+    def reject(rule, reason):
+        return Quarantined(
+            reason=reason,
+            code=rule.code,
+            origin=origin,
+            dest=dest,
+            flight_date=flight_date_text,
+            carrier=row.get("Reporting_Airline", ""),
+            flight_number=row.get("Flight_Number_Reporting_Airline", ""),
+            tail_number=(row.get("Tail_Number") or "").strip(),
+        )
 
     if str(row.get("Cancelled", "")).startswith("1"):
-        return reject("cancelled")
+        return reject(ex.NOT_CANCELLED, "cancelled")
     if str(row.get("Diverted", "")).startswith("1"):
-        return reject("diverted")
+        return reject(ex.NOT_DIVERTED, "diverted")
     if origin not in offsets:
-        return reject(f"no offset for origin {origin}")
+        return reject(ex.ORIGIN_OFFSET_KNOWN, f"no offset for origin {origin}")
     if dest not in offsets:
-        return reject(f"no offset for dest {dest}")
+        return reject(ex.DEST_OFFSET_KNOWN, f"no offset for dest {dest}")
 
     sched_dep = parse_hhmm(row.get("CRSDepTime"))
     arr_wall = parse_hhmm(row.get("ArrTime"))
     dep_delay = _number(row.get("DepDelay"))
     if sched_dep is None:
-        return reject("no scheduled departure time")
+        return reject(ex.SCHEDULED_DEPARTURE_PRESENT, "no scheduled departure time")
     if arr_wall is None:
-        return reject("no actual arrival time")
+        return reject(ex.ACTUAL_ARRIVAL_PRESENT, "no actual arrival time")
     if dep_delay is None:
-        return reject("no departure delay")
+        return reject(ex.DEPARTURE_DELAY_PRESENT, "no departure delay")
 
     flight_date = dt.date.fromisoformat(flight_date_text)
     dep = departure_utc(flight_date, sched_dep, int(dep_delay), offsets[origin])
     arrival = arrival_utc(dep, flight_date, arr_wall, offsets[dest])
     if arrival is None:
-        return reject("no arrival day puts the arrival after the departure")
+        return reject(ex.ARRIVAL_DAY, "no arrival day puts the arrival after the departure")
 
     return SilverFlight(
         flight_date=flight_date,
