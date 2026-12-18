@@ -32,8 +32,9 @@ aircraft. That column is the carrier's own attribution for the same flight this 
 computes an attribution for. So the dataset carries part of its own answer key and the
 propagation logic can be graded against a figure this code did not produce.
 
-That grading has not been built yet. The column is checked for presence on every landing,
-because losing it would quietly remove the only independent check this project has.
+That grading is built. It lives in `flightdelay/attribution.py` and the section below
+reports what it found. The column is also checked for presence on every landing, because
+losing it would quietly remove the only independent check this project has.
 
 ## Architecture
 
@@ -230,6 +231,66 @@ UTC instants. All three are in the gold record.
 
 **Ground time on the usable links** runs 35 minutes at the fifth percentile, 74 at the
 median and 783 at the ninety fifth. The long tail is an aircraft sitting overnight.
+
+## Propagated delay against the carrier's own number
+
+The model is one line of arithmetic. An inbound lands, the aircraft needs some minimum
+time on the ground, and whatever that pushes past the scheduled departure is forced.
+That minimum turn time is the only free parameter and the feed does not carry it, so it
+is swept from zero to sixty minutes rather than chosen. `flightdelay/attribution.py`
+holds the arithmetic and every figure below names the turn time it came from.
+
+**The denominator comes first.** 125,070 legs have both a usable inbound and a reported
+cause split, which is the whole population the model can be graded on. 12,606 legs have
+no usable inbound at all. 425,915 have one and carry no split, because BTS only asks for
+a split once the arrival delay reaches fifteen minutes.
+
+**Two turn times both look like the answer and they are nine minutes apart.** The
+month's propagated minutes come out right at 32. Per leg agreement is best at 41, where
+46,309 legs land within fifteen minutes of the carrier's figure. At 41 the model totals
+4,075,907 minutes against a reported 3,461,500, which is 1.177 times as much. So one
+answer reproduces the month and matches 0.3703 of the legs. The other matches as many
+legs as this model ever will and overstates the month by a sixth. No single turn time
+does both, and the whole sweep is in the gold record rather than only the two arms named
+here.
+
+**The answer key is an allocation and not a measurement.** BTS asks carriers to divide an
+arrival delay into five causes and late aircraft is one of the five, so the column is the
+operator's own opinion about the same flight. It does reconcile with itself. 128,833 rows
+carry all five causes and 128,821 of them sum to the arrival delay they claim to split.
+12 do not and the worst is off by 284 minutes.
+
+**What the chain cannot reach is worse than average and the README said so before this
+was built.** Of 67,911 legs blamed on a late aircraft, 66,104 have a usable inbound and
+1,807 do not. The ones it cannot reach average 134.4 minutes against 52.4 for the rest,
+so dropping them flatters the attribution rather than costing it nothing.
+
+### The control that could not fail
+
+The scheduled arrival instant is the one derived quantity the model rests on, and the
+first control written for it scored 563,591 of 563,591. That score was the tell. It took
+the arrival instant back to the destination's wall clock and compared it against
+`CRSArrTime`, and the offset it added back is the same one that was taken off, so the
+offset cancels. A minute of day is taken modulo 1440, so the arrival day cancels too.
+Walked through four offsets and three day offsets the answer does not move once. It
+grades three of the publisher's columns against each other and nothing in this
+repository.
+
+`ScheduledBlockControl` is the replacement and it can fail. The scheduled block time
+falls out of two instants this project computed at two different airports, and the
+publisher states the same duration in `CRSElapsedTime`, which the day search is kept away
+from on purpose. Both offsets enter and they do not cancel. An hour of error reads 60 and
+a day reads 1440.
+
+Over the real month it refuses 9 of 563,591 rows. All 9 look like the publisher
+disagreeing with itself rather than a solver error, and the count is what says so. One
+airport's offset being wrong by an hour would flag every row touching that airport, which
+runs to tens of thousands. Nine does not.
+
+This is the first thing in the repository that can grade an airport's offset at all.
+Until it was written nothing could. **It still cannot grade the anchor.** A uniform shift
+moves every airport together and a block time is a difference, so the anchor survives
+this control exactly as it survived the other two. That limitation is unchanged.
 
 ## Measured
 

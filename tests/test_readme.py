@@ -254,3 +254,77 @@ def test_the_gold_section_quotes_no_count_the_record_does_not_carry():
     # or more or are in the spelled set.
     quoted = set(re.findall(r"\b\d{1,3}(?:,\d{3})+\b", gold_section()))
     assert quoted <= known, f"the gold section quotes {sorted(quoted - known)} and the record does not"
+
+
+# The attribution section, gated the same way and for the same reason. It was written
+# on 2026-12-17 and every figure in it comes out of the newest gold record.
+
+ATTRIBUTION_HEADING = "## Propagated delay against the carrier's own number"
+
+
+def attribution_section() -> str:
+    text = readme_text()
+    start = text.index(ATTRIBUTION_HEADING)
+    rest = text[start + len(ATTRIBUTION_HEADING):]
+    end = rest.find("\n## ")
+    return rest if end == -1 else rest[:end]
+
+
+def attribution_figures(record: dict) -> list:
+    fit = record["attribution_best_fit"]
+    denominator = record["attribution_denominator"]
+    key = record["answer_key_reconciliation"]
+    block = record["scheduled_block_control"]
+    wall = record["scheduled_arrival_control"]
+    late = record["late_aircraft"]
+    return [
+        ("fit.turns_graded", f"{fit['turns_graded']:,}"),
+        ("denominator.not_usable", f"{denominator['not_usable']:,}"),
+        ("denominator.no_reported_cause", f"{denominator['no_reported_cause']:,}"),
+        ("fit.total_crossing_minutes", str(fit["total_crossing_minutes"])),
+        ("fit.best_agreement_minutes", str(fit["best_agreement_minutes"])),
+        ("fit.best_agreement_within_tolerance", f"{fit['best_agreement_within_tolerance']:,}"),
+        ("fit.model_total_at_best_agreement", f"{fit['model_total_at_best_agreement']:,}"),
+        ("fit.carrier_total_minutes", f"{int(fit['carrier_total_minutes']):,}"),
+        ("fit.model_over_carrier", str(fit["model_over_carrier_at_best_agreement"])),
+        ("fit.best_agreement_share", str(fit["best_agreement_share_of_all_turns"])),
+        ("key.rows_carrying_all_five_causes", f"{key['rows_carrying_all_five_causes']:,}"),
+        ("key.causes_sum_to_the_arrival_delay", f"{key['causes_sum_to_the_arrival_delay']:,}"),
+        ("key.causes_do_not_sum_to_it", str(key["causes_do_not_sum_to_it"])),
+        ("key.worst_disagreement_minutes", str(int(key["worst_disagreement_minutes"]))),
+        ("block.rows_compared", f"{block['rows_compared']:,}"),
+        ("block.disagreeing", str(block["disagreeing"])),
+        ("wall.derived_matches_published", f"{wall['derived_matches_published']:,}"),
+        ("late.legs_blamed", f"{late['legs_blamed_on_late_aircraft']:,}"),
+        ("late.with_a_usable_inbound", f"{late['of_those_with_a_usable_inbound']:,}"),
+        ("late.with_no_inbound", f"{late['of_those_with_no_inbound_in_this_data']:,}"),
+        ("late.mean_with_a_usable_inbound", str(late["mean_minutes_with_a_usable_inbound"])),
+        ("late.mean_with_no_inbound", str(late["mean_minutes_with_no_inbound"])),
+    ]
+
+
+@pytest.mark.parametrize(
+    "name,written",
+    attribution_figures(gold_record()),
+    ids=[name for name, _ in attribution_figures(gold_record())],
+)
+def test_an_attribution_figure_in_the_prose_matches_the_record(name, written):
+    # Bounded so a two digit turn time is not found inside a larger number, and not so
+    # tightly that a figure ending a sentence or followed by a comma stops matching.
+    # The first version of this pattern refused both and the suite said so.
+    pattern = (
+        r"(?<![\d.,])" + re.escape(written) + r"(?!,?\d)(?!\.\d)"
+    )
+    assert re.search(pattern, attribution_section()), (
+        f"{name} is {written} in the record and the attribution section does not say it"
+    )
+
+
+def test_the_attribution_section_quotes_no_count_the_record_does_not_carry():
+    # The other direction, same as the gold section. Separated counts only, because a
+    # turn time and a percentile label are not claims about the batch.
+    known = {written for _, written in attribution_figures(gold_record())}
+    quoted = set(re.findall(r"\b\d{1,3}(?:,\d{3})+\b", attribution_section()))
+    assert quoted <= known, (
+        f"the attribution section quotes {sorted(quoted - known)} and the record does not"
+    )
