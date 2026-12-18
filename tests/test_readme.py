@@ -328,3 +328,120 @@ def test_the_attribution_section_quotes_no_count_the_record_does_not_carry():
     assert quoted <= known, (
         f"the attribution section quotes {sorted(quoted - known)} and the record does not"
     )
+
+
+# The newest section, gated both directions like the two before it. Figures come out
+# of measurements/declarations-*.json and the newest gold record, because the section
+# quotes from both. The quarantine counts are gold's and the comparison arms are the
+# declaration record's.
+
+DECLARATIONS_HEADING = "## Expectations, grants and the dashboard"
+
+
+def declarations_record() -> dict:
+    records = sorted((REPO / "measurements").glob("declarations-*.json"))
+    assert records, "no declaration record has been written"
+    return json.loads(records[-1].read_text(encoding="utf-8"))
+
+
+def declarations_section() -> str:
+    text = readme_text()
+    start = text.index(DECLARATIONS_HEADING)
+    rest = text[start + len(DECLARATIONS_HEADING):]
+    end = rest.find("\n## ")
+    return rest if end == -1 else rest[:end]
+
+
+def _every_number_in(value) -> set:
+    """Every integer anywhere in a record, as a flat set.
+
+    A flat walk rather than a named list of keys. These two records nest four deep and
+    carry per tile rows, and a named list would be a third copy of the same figures that
+    goes stale the first time a tile is added.
+    """
+    found = set()
+    if isinstance(value, bool):
+        return found
+    if isinstance(value, int):
+        found.add(value)
+    elif isinstance(value, float) and value == int(value):
+        found.add(int(value))
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            found |= _every_number_in(key)
+            found |= _every_number_in(item)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            found |= _every_number_in(item)
+    elif isinstance(value, str) and value.isdigit():
+        found.add(int(value))
+    return found
+
+
+@pytest.mark.parametrize(
+    "name,written",
+    [
+        ("bronze rows compared", "570266"),
+        ("rows held", "6,675"),
+        ("wrong rule under the loosened predicate", "4,864"),
+        ("discontinuous legs banded as slack", "6,899"),
+        ("60 to 179 after the fix", "220,097"),
+        ("30 to 59 after the fix", "174,884"),
+        ("180 or more after the fix", "146,167"),
+        ("under 30 after the fix", "9,837"),
+        ("30 to 59 before the fix", "245,817"),
+        ("180 or more before the fix", "216,176"),
+        ("under 30 before the fix", "88,992"),
+        ("overlaps reported before the fix", "6,904"),
+    ],
+)
+def test_a_declarations_figure_in_the_prose_matches_a_record(name, written):
+    """Each of these has to be in one of the two records, and in the prose.
+
+    Both halves are asserted here, so a figure deleted from a record fails rather than
+    quietly stopping being checked.
+    """
+    known = _every_number_in(declarations_record()) | _every_number_in(gold_record())
+    assert int(written.replace(",", "")) in known, f"{name} is not in either record"
+    assert written in declarations_section(), f"{name} is {written} and the prose omits it"
+
+
+def test_the_declarations_section_quotes_no_count_neither_record_carries():
+    """The other direction. An invented or stale separated number fails here.
+
+    Graded on 2026-12-18 by changing 220,097 to 220,098, which this refused.
+    """
+    known = _every_number_in(declarations_record()) | _every_number_in(gold_record())
+    separated = {f"{value:,}" for value in known}
+    quoted = set(re.findall(r"\b\d{1,3}(?:,\d{3})+\b", declarations_section()))
+    assert quoted <= separated, (
+        f"the declarations section quotes {sorted(quoted - separated)} and no record does"
+    )
+
+
+def test_the_declarations_section_says_nothing_has_been_deployed():
+    """The section describes a pipeline, a grant set and a dashboard, none of which run.
+
+    The same rule as test_the_readme_says_no_cloud_resource_exists, applied to the one
+    section most likely to read as though something was shipped.
+    """
+    section = declarations_section()
+    assert "never deployed" in section
+    assert "There is no workspace" in section
+    assert "has never run" in section
+    assert "never been applied" in section
+
+
+def test_the_declarations_section_names_the_rules_the_pipeline_does_not_enforce():
+    """Seven of eight render as expectations and the eighth does not.
+
+    A reader counting rules in the pipeline source would otherwise count seven and
+    believe that is the guard.
+    """
+    from flightdelay import expectations as ex
+
+    section = declarations_section()
+    assert "Eight rules" in section
+    assert "Seven are a property of one row" in section
+    assert len(ex.CODES) == 8
+    assert len(ex.expressible()) == 7

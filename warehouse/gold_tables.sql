@@ -58,3 +58,15 @@ CREATE TABLE IF NOT EXISTS flightdelay.gold.fact_flight_leg (
 )
 USING DELTA
 COMMENT 'Grain: one scheduled flight leg';
+
+CREATE VIEW IF NOT EXISTS flightdelay.gold.quarantine_flight_leg AS
+SELECT
+  code,
+  reason,
+  flight_date,
+  carrier,
+  flight_number,
+  tail_number,
+  origin,
+  dest
+FROM flightdelay.quarantine.flight_leg;

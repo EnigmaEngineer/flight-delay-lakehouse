@@ -292,6 +292,99 @@ Until it was written nothing could. **It still cannot grade the anchor.** A unif
 moves every airport together and a block time is a difference, so the anchor survives
 this control exactly as it survived the other two. That limitation is unchanged.
 
+## Expectations, grants and the dashboard
+
+Declared, validated, never deployed. There is no workspace. The Lakeflow pipeline in
+`pipelines/` is rendered from `flightdelay/expectations.py` and has never run, the grants
+in `pipelines/grants.sql` have never been applied, and the dashboard tiles are executed
+against the gold CSVs in SQLite rather than against a SQL warehouse.
+
+**Lakeflow has no quarantine action.** It has three. One keeps the row and records the
+violation. One drops the row. One stops the pipeline. Quarantine is a pattern built on
+the first of those: grade every row, carry the verdict in a column, then split the stream
+into a valid table and a quarantine table on that column. Reading the blueprint line as a
+flag to set would have produced a pipeline that drops, and a dropped cancelled leg takes
+an inbound away from the next leg of the same aircraft.
+
+Eight rules guard the bronze to silver step. Seven are a property of one row and render
+as expectations. The eighth asks whether any candidate day puts the arrival after the
+departure, which is the output of a search rather than a column, so it stays in the
+transform and the pipeline configuration names it as a rule the pipeline does not
+enforce.
+
+**The predicates are compared against the transform row by row.** Both sides answer which
+rule refused each row, and the comparison matches the two answers rather than two totals.
+Over 2026-09 that is 570266 rows and no disagreement.
+
+That number alone would be misleading and the record says why. Only two of the seven
+expressible rules refuse anything on this month, so the comparison grades two of them and
+attests nothing about the other five. The other two arms are controls.
+
+```
+2026-09   570266 rows    0 disagreements    cancelled and diverted exercised
+2026-08   608389 rows    1 disagreement     the rule with no predicate, as expected
+cancelled predicate loosened on 2026-09     4,864 rows held under the wrong rule
+```
+
+The middle row is a leg reported over three days late, which is the only row in three
+landed months to reach the arrival day rule. The bottom row is the control that matters.
+Both sides still held exactly 6,675 rows and still agreed on the total, and 4,864 of them
+were being held for a reason neither side agreed on. A comparison of two totals reports
+nothing there, which is what the first version of this comparison did.
+
+**The held rows are now written.** A quarantine container has been declared since the
+first commit and nothing wrote to it for a week. The counts were published and the rows
+were dropped, so the container was empty and a reader could not ask why a leg was held.
+The count is also keyed by rule now rather than by the first word of a sentence, which
+had put five of the eight rules under one bucket named `no`.
+
+**Reach rather than grants.** `flightdelay/unity_catalog.py` resolves what each principal
+actually gets from each object, because a GRANT statement says what was asked for.
+Privileges inherit downward, so SELECT on a schema reaches tables nobody has created yet.
+Reading a table needs USE CATALOG and USE SCHEMA before SELECT does anything. And a row
+filter is bound to one table, so a principal scoped to one carrier reads every other
+table in reach whole.
+
+The probe answered every table in the gold schema before it could see the quarantine
+table added the same day, and it answered `whole` for `flightdelay.gold.table_i_invented`,
+because a schema level grant covers every name under the schema whether or not anything
+of that name is there. Both are fixed and both are graded. Absence is now its own answer
+and is not the same as a refusal.
+
+**Every tile runs, and that turned out to mean very little.** All six executed and
+returned plausible rows on the first attempt. Every figure in one of them was wrong. The
+gold tables are CSV on this host and the loader declared every column as text, so a
+comparison against a numeric literal stayed lexicographic while SUM and AVG kept
+coercing. The aggregating tiles were right and the one tile that bands a value by
+comparing it was wrong in every row.
+
+```
+band                          before      after
+60 to 179                          0    220,097
+30 to 59                     245,817    174,884
+180 or more                  216,176    146,167
+under 30                      88,992      9,837
+negative, the legs overlap     6,904          5
+```
+
+As text `100` sorts below `30` and `60` sorts above `180`. Two legs an hour apart landed
+in two different wrong bands, the largest real band disappeared entirely, and the tile
+reported 6,904 aircraft that departed before they arrived.
+
+Nearly all of those were not negative at all. The tile filtered on an inbound leg id
+being present, which is not the same as having a ground time, and the 6,899 discontinuous
+legs carry the first and not the second. A missing ground time is an empty string in a
+text column, and an empty string sorts below every bound in the expression, so each one
+was reported as an overlap.
+
+Fixing the column type and the filter is one fix rather than two. A filter on null does
+nothing while the loader is spelling an absent value as an empty string.
+
+The tile is graded against an answer key computed in Python now, over a fixture carrying
+both cases, and a third check reproduces the text column defect so the reason for the
+typed loader stays visible. The before column above is measured on every run rather than
+remembered, in `text_column_control`.
+
 ## Measured
 
 Every number here is this machine today. `scripts/measure.py` produces the block and a
@@ -345,6 +438,25 @@ a cluster reports that as a permission error.
 
 ## Known limitations
 
+- **None of this has been deployed.** The Lakeflow pipeline has never run,
+  the grants have never been applied and the dashboard has never been opened in a SQL
+  warehouse. The expectations are compared against the transform over real rows and the
+  tiles are executed against the gold CSVs in SQLite, which is the strongest evidence
+  this host can produce and is not the same as a run.
+- **The comparison grades a rule only on rows that trip it.** Two of the seven
+  expressible rules refuse anything on 2026-09, so five of them are unexercised and the
+  zero disagreement figure says nothing about those five. The record names which rules
+  each month put to the test.
+- **A tile that runs here can still fail on Databricks.** The tiles are held to the SQL
+  subset SQLite and Databricks both read, so running them locally means something, and
+  nothing here checks the dialect. The typed loader fixes the comparison semantics that
+  differed and it does not make SQLite into Databricks.
+- **The quarantine table has no primary key.** A quarantined row never reached silver and
+  has no surrogate keys, and two legs of a through flight share a carrier and a flight
+  number and a date. The writer accepts duplicates where the gold writer refuses them.
+- **The reach probe reads a declaration and not a workspace.** It resolves the grants this
+  repository declares against the objects this repository declares. A grant applied by
+  hand in a workspace, or an object created outside the DDL, is invisible to it.
 - **The deploy workflow cannot run.** `.github/workflows/infra.yml` fails at its login
   step, because the federated credential it authenticates with does not exist. That is
   the correct behaviour for a project with no subscription and it is marked with a TODO
@@ -430,8 +542,12 @@ flightdelay/      landing client. Standard library only, because this runs befor
                   cluster exists and a dependency there would have to be installed on
                   whatever is doing the landing.
 infra/            Terraform. Validated, never applied.
+pipelines/        the Lakeflow module, its settings and the grant statements. All three
+                  are rendered from flightdelay/ and a test fails when one goes stale.
+                  None has been deployed.
+warehouse/        the Databricks DDL and the dashboard's view, rendered by build_gold.py.
 scripts/          the landing entry point, the expansion and normalisation drivers,
-                  and the measurement and control scripts.
+                  and the measurement, control and validation scripts.
 tests/            pytest. Every check is graded by breaking a file the way it claims to
                   catch, rather than by passing it a good one.
 measurements/     committed figures, the landing manifest and the control table.
