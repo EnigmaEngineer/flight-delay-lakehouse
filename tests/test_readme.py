@@ -445,3 +445,120 @@ def test_the_declarations_section_names_the_rules_the_pipeline_does_not_enforce(
     assert "Seven are a property of one row" in section
     assert len(ex.CODES) == 8
     assert len(ex.expressible()) == 7
+
+
+LAYOUT_RECORD = REPO / "measurements" / "layout-2026-12-19.json"
+REPLAY_RECORD = REPO / "measurements" / "replay-2026-12-19.json"
+
+
+def layout_fences() -> list:
+    """Both fenced blocks under the clustering section.
+
+    Two blocks rather than one, because the layout table and the file size sweep are
+    separate arms of the same record and a gate reading only the first would leave the
+    sweep figures ungated. That is how the 2026-12-18 banding figures got published.
+    """
+    body = re.search(
+        r"## Liquid clustering against partitioning, measured\n(.*?)\n## ",
+        readme_text(),
+        re.S,
+    )
+    assert body, "the README has no clustering section"
+    return re.findall(r"```\n(.*?)\n```", body.group(1), re.S)
+
+
+def numeric_values(node, found=None) -> set:
+    """Every number the record actually holds, as text.
+
+    Written because the substring form this file used was not a gate. It asked whether
+    a token appeared anywhere in the serialised JSON, and in a document of this size
+    every one and two digit number appears somewhere, so changing a published figure
+    from 1 to 9 passed. Found by making that exact edit and watching 73 checks stay
+    green. Values are compared as values here, and a float is matched in both the forms
+    a document writes it in.
+    """
+    if found is None:
+        found = set()
+    if isinstance(node, bool):
+        return found
+    if isinstance(node, int):
+        found.add(str(node))
+    elif isinstance(node, float):
+        found.add(repr(node))
+        found.add(f"{node:.1f}")
+        if node == int(node):
+            found.add(str(int(node)))
+    elif isinstance(node, str):
+        for token in re.findall(r"\b\d[\d.]*\b", node):
+            found.add(token.rstrip("."))
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            for token in re.findall(r"\b\d[\d.]*\b", str(key)):
+                found.add(token.rstrip("."))
+            numeric_values(value, found)
+    elif isinstance(node, list):
+        for value in node:
+            numeric_values(value, found)
+    return found
+
+
+def test_the_clustering_section_has_both_of_its_blocks():
+    assert len(layout_fences()) == 2
+
+
+def test_every_figure_in_the_clustering_blocks_is_in_the_record():
+    """The same gate the measured block gets, over today's two blocks.
+
+    Column headings carry no digits so nothing in them is matched. A figure here that
+    the record does not hold is a hand edit, which is the one way a document and its
+    measurement come apart without anything failing.
+    """
+    held = numeric_values(json.loads(LAYOUT_RECORD.read_text(encoding="utf-8")))
+    missing = []
+    for fence in layout_fences():
+        for line in fence.splitlines():
+            for token in re.findall(r"\b\d[\d.]*\b", line):
+                if token.rstrip(".") not in held:
+                    missing.append((line.strip(), token))
+    assert missing == []
+
+
+def test_the_clustering_prose_figures_are_in_the_record():
+    """The numbers in the sentences, not only the ones in the blocks.
+
+    The row count and the two ratios are quoted in prose and the blocks do not carry
+    all of them, so a gate over the blocks alone would miss a reworded figure.
+    """
+    held = numeric_values(json.loads(LAYOUT_RECORD.read_text(encoding="utf-8")))
+    for figure in ("563591", "11501.9", "31.5", "31.6", "1.5"):
+        assert figure in held, f"the README quotes {figure} and the record does not hold it"
+
+
+def test_the_replay_section_names_the_target_that_is_not_idempotent():
+    """The README has to carry the defect rather than only the design.
+
+    The quarantine append is the one target a replay damages, and a document that
+    described the merge and left that out would be describing a pipeline that is safer
+    than the one here.
+    """
+    record_text = json.loads(REPLAY_RECORD.read_text(encoding="utf-8"))
+    assert record_text["targets_not_idempotent"] == ["quarantine_flight_leg"]
+    section = re.search(
+        r"## Replay, and which targets survive one\n(.*?)\n## ", readme_text(), re.S
+    )
+    assert section, "the README has no replay section"
+    text = section.group(1)
+    assert "quarantine_flight_leg" in text
+    assert "append" in text
+
+
+def test_the_readme_does_not_call_the_layout_model_a_benchmark():
+    """No wall time was measured and the document must not imply one was."""
+    section = re.search(
+        r"## Liquid clustering against partitioning, measured\n(.*?)\n## ",
+        readme_text(),
+        re.S,
+    )
+    text = section.group(1).lower()
+    for word in ("faster", "speedup", "latency", "seconds", "benchmark"):
+        assert word not in text, f"the clustering section says {word!r} and nothing timed it"

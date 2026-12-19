@@ -436,7 +436,102 @@ client imported. A container added in one place and forgotten in the other was t
 failure worth removing, because it lands data at a path no external location covers and
 a cluster reports that as a permission error.
 
+## Replay, and which targets survive one
+
+A replay re-reads months Auto Loader has already seen. It happens because a transform
+was wrong or a month landed twice, and the source half is easy. Auto Loader keeps the
+files it has seen in a checkpoint, so a replay under a fresh checkpoint reads them all
+again. `flightdelay/replay.py` refuses to hand back the live checkpoint, for two
+reasons that are each enough on their own. A replay reading it processes nothing and
+reports success over zero rows. A replay writing to it moves the production stream's
+position.
+
+The target half is the part that is wrong by default. There is no single write mode for
+the pipeline. There is one per target, and it comes from whether that target has a key
+to merge on.
+
+```
+dim_date, dim_airport, dim_carrier, dim_aircraft, fact_flight_leg   merge   idempotent
+quarantine_flight_leg                                               append  not
+```
+
+The star tables declare a primary key, so a merge on it settles however many times the
+replay runs. The quarantine table has no primary key by construction. A held row never
+reached silver and has no surrogate keys, and two legs of a through flight genuinely
+share carrier and flight number and date. So there is nothing to match on and a replay
+adds its rows again. `scripts/replay_month.py` prints that as a warning before anybody
+runs one.
+
+Running the local build twice does not show any of this. `warehouse.write_table` opens
+its CSV with mode `w`, so a second run truncates and rewrites, and both targets come
+back with the counts they started with. That is a check which cannot fail in the
+direction it was written to catch. What is graded instead is the declared mode applied
+to a target that accumulates, which is what `replay.apply_replay` models, and the module
+says it is a model.
+
+## Liquid clustering against partitioning, measured
+
+The answer on this data is that liquid clustering does nothing, and the reason is size
+rather than anything about clustering.
+
+```
+LAYOUT                    FILES   SMALLEST   ONE DAY OF SEPTEMBER
+                                             files opened   rows read per row wanted
+partitioned by date          30      16309              1                       1.0
+partitioned by origin       353          1            350                      31.5
+clustered on date, carrier    1     563591              1                      31.6
+unpartitioned                 1     563591              1                      31.6
+```
+
+The gold fact is 563591 rows and 84 MB. A Delta file for a table this size is around
+128 MB, so the whole month is one file. A single file is read whole or skipped whole, so
+every clustered arm reports exactly what an unpartitioned table reports, on all seven
+predicates and not only this one. The columns in the clustering key make no difference
+because there is nothing to put in a second file.
+
+Partitioning is the only layout here that can skip, and that is not a point in its
+favour. It skips only on its own column. Partitioned by date reads 1.0 rows for every
+row a one day predicate wants and 11501.9 for a single origin airport. Partitioned by
+origin inverts both. And 353 files for 563591 rows is the small file problem as a
+number, with the smallest holding 1 row.
+
+So the sweep holds the rows fixed and shrinks the target file, which stands in for the
+table growing.
+
+```
+TARGET    PARTITIONED BY DATE        CLUSTERED ON DATE, CARRIER
+          files  rows per row        files  rows per row
+128 MB       30           1.0            1          31.6
+ 32 MB       30           1.0            3          11.9
+  8 MB       30           1.0           11           6.0
+  2 MB       60           1.0           43           1.5
+```
+
+Clustering needs the table to reach about 43 files before it matches partitioning on the
+one predicate both can act on, and at that point it is 1.5 against 1.0. The honest
+reading is that this table is too small for the question to matter, and that a year of
+months rather than one would be the first point at which it does.
+
+Two ways the model flatters clustering, both worth knowing before quoting a figure from
+it. Clustering is modelled as a sort on the key tuple, and liquid clustering does not
+sort. It uses a space filling curve, which gives up locality on the first key to get it
+on the second, so a real table sits below the first key figure here. And the model
+assumes every file carries usable statistics, which Delta collects for the first 32
+columns and this table has 17.
+
+No wall time is reported anywhere above, because none was measured. There is no
+Databricks here.
+
 ## Known limitations
+
+- **The bundle's job tasks would not write to storage if they ran.** `databricks.yml`
+  points two tasks at `scripts/land_months.py` and `scripts/build_gold.py`. Those
+  scripts resolve their landing root from the file's own location, and `build_gold.py`
+  takes no flag to override it at all. On a workspace they would read and write the job
+  checkout rather than the external location. The task wiring is right and the scripts
+  are not ready for it, and `tests/test_bundle.py` pins that gap rather than letting it
+  look finished. Fixing it is a root argument on `build_gold.py` and a `--root` on the
+  landing task, and it is not done.
 
 - **None of this has been deployed.** The Lakeflow pipeline has never run,
   the grants have never been applied and the dashboard has never been opened in a SQL
