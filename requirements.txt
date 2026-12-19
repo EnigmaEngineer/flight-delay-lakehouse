@@ -1,4 +1,8 @@
 # Runtime for the landing client. Standard library only on purpose, because the
 # landing step runs before any cluster exists and a dependency there is a liability.
-# pytest is the only thing the suite needs.
+# Nothing under flightdelay/ imports either of these.
 pytest==8.3.3
+# Only the bundle test needs this, to read databricks.yml. The bundle is YAML because
+# that is the format the Databricks CLI reads, so the test has to parse YAML to check
+# it and parsing it by hand would be a second YAML implementation to get wrong.
+PyYAML==6.0.2

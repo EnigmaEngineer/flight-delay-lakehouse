@@ -1,0 +1,81 @@
+name: bundle
+
+# Validates the Asset Bundle on every change and deploys it from main.
+#
+# The validate job runs `databricks bundle validate`, which resolves authentication
+# before it reports anything about the bundle, so it needs a reachable workspace. There
+# is no workspace yet, so this job fails at that step for the same reason infra.yml
+# fails at its login step. It is here so the deploy path is code from the first day
+# rather than something done by hand and written up later.
+#
+# tests/test_bundle.py covers what the CLI's own schema does not, which is every wrong
+# value as opposed to every wrong type. That part runs in ci.yml and passes today.
+#
+# TODO(syed): set DATABRICKS_HOST and the federated credential, then replace the two
+# placeholder hosts in databricks.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+        with:
+          version: 0.236.0
+
+      - name: log in with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: validate the dev target
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+        run: databricks bundle validate -t dev
+
+      # A separate run because the two targets differ in the places that matter, which
+      # are the mode, the root path and the identity the deploy runs as. Validating one
+      # says nothing about the other.
+      - name: validate the prod target
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+        run: databricks bundle validate -t prod
+
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+        with:
+          version: 0.236.0
+
+      - name: log in with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # No --auto-approve. A deploy that would delete a pipeline stops and asks, and on
+      # a workflow that means it fails rather than destroying the thing holding the
+      # checkpoint. Recreating a pipeline loses its checkpoint and the next run reads
+      # every landed month again.
+      - name: deploy prod
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+        run: databricks bundle deploy -t prod

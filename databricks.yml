@@ -1,0 +1,128 @@
+# The deployable unit. One bundle holding the silver pipeline, the batch job that
+# builds gold, and the replay job.
+#
+# Nothing here has been deployed. There is no workspace and no subscription, which is
+# the position infra/ has been in from the start, and the host below is a placeholder.
+# What is checked is that the bundle parses, that its resources agree with the
+# declarations under flightdelay/, and that the prod target cannot be deployed in
+# development mode. See tests/test_bundle.py.
+#
+# TODO(syed): replace the two host values and the service principal id once a
+# workspace exists. Until then `databricks bundle deploy` fails at authentication,
+# which is correct and not a bug to work around.
+
+bundle:
+  name: flight-delay-lakehouse
+
+variables:
+  catalog:
+    description: Unity Catalog catalog holding every layer of this project.
+    default: flightdelay
+  landing_root:
+    description: abfss root the landing client writes into and Auto Loader reads from.
+    default: abfss://bronze@flightdelaydev.dfs.core.windows.net
+
+resources:
+  pipelines:
+    flight_delay_silver:
+      name: flight-delay-silver
+      catalog: ${var.catalog}
+      # Lakeflow calls this the target schema. It is silver because this pipeline ends
+      # at silver, and gold is built by the job below rather than by the pipeline.
+      schema: silver
+      serverless: true
+      channel: CURRENT
+      continuous: false
+      # Left out on purpose rather than set to false. A pipeline's development flag is
+      # set by the target's mode below, and writing it here would override the mode and
+      # silently put a production deploy into development.
+      libraries:
+        - file:
+            path: pipelines/flight_delay_silver.py
+      configuration:
+        landing.root: ${var.landing_root}
+
+  jobs:
+    build_gold:
+      name: flight-delay-build-gold
+      # Monthly, because the BTS feed publishes monthly and there is nothing to build
+      # between publications. The day of month is 20 rather than 1 because the feed
+      # lands about seven weeks after the month it covers.
+      schedule:
+        quartz_cron_expression: 0 0 7 20 * ?
+        timezone_id: UTC
+        pause_status: PAUSED
+      tasks:
+        - task_key: land_month
+          # Serverless, no cluster block. A node type chosen before anything has
+          # measured a load is a cost decision made on nothing.
+          #
+          # spark_python_task against a committed file rather than python_wheel_task.
+          # A wheel task names a package and an entry point, and this repository builds
+          # no wheel and declares no entry points, so every one of those names would
+          # have been a string pointing at nothing. The file path is checkable and
+          # tests/test_bundle.py checks it.
+          environment_key: standard
+          spark_python_task:
+            python_file: scripts/land_months.py
+        - task_key: silver
+          depends_on:
+            - task_key: land_month
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.flight_delay_silver.id}
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          environment_key: standard
+          spark_python_task:
+            python_file: scripts/build_gold.py
+      environments:
+        - environment_key: standard
+          spec:
+            client: "2"
+
+    replay_month:
+      name: flight-delay-replay
+      # No schedule. A replay is run by a person who has decided to run one, and a
+      # scheduled replay is a second pipeline competing with the first.
+      parameters:
+        - name: months
+          default: ""
+        - name: replay_label
+          default: ""
+      tasks:
+        - task_key: replay
+          environment_key: standard
+          spark_python_task:
+            python_file: scripts/replay_month.py
+            parameters:
+              - --months
+              - "{{job.parameters.months}}"
+              - --label
+              - "{{job.parameters.replay_label}}"
+      environments:
+        - environment_key: standard
+          spec:
+            client: "2"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-0000000000000000.0.azuredatabricks.net
+    variables:
+      catalog: flightdelay_dev
+
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-0000000000000000.0.azuredatabricks.net
+      # Under mode production the bundle root must be outside any user's home, so a
+      # deploy does not depend on the identity that ran it still existing.
+      root_path: /Shared/.bundle/flight-delay-lakehouse/prod
+    run_as:
+      # The pipeline writes to the catalog and the grants in pipelines/grants.sql are
+      # written for a service principal rather than for a person. A deploy running as
+      # whoever triggered it would need every engineer granted write on gold.
+      service_principal_name: 00000000-0000-0000-0000-000000000000
