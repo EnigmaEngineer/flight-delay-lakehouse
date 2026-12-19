@@ -1,0 +1,463 @@
+{
+  "fact_bytes": 88661346,
+  "fact_rows": 563591,
+  "file_size_sweep": [
+    {
+      "clustered_date_carrier": {
+        "files": 1,
+        "opened": 1,
+        "rows_read_per_row_wanted": 31.6,
+        "skip_rate": 0.0
+      },
+      "partitioned_by_date": {
+        "files": 30,
+        "opened": 1,
+        "rows_read_per_row_wanted": 1.0,
+        "skip_rate": 0.9667
+      },
+      "rows_per_file": 853177,
+      "target_mb": 128
+    },
+    {
+      "clustered_date_carrier": {
+        "files": 3,
+        "opened": 1,
+        "rows_read_per_row_wanted": 11.9,
+        "skip_rate": 0.6667
+      },
+      "partitioned_by_date": {
+        "files": 30,
+        "opened": 1,
+        "rows_read_per_row_wanted": 1.0,
+        "skip_rate": 0.9667
+      },
+      "rows_per_file": 213294,
+      "target_mb": 32
+    },
+    {
+      "clustered_date_carrier": {
+        "files": 11,
+        "opened": 2,
+        "rows_read_per_row_wanted": 6.0,
+        "skip_rate": 0.8182
+      },
+      "partitioned_by_date": {
+        "files": 30,
+        "opened": 1,
+        "rows_read_per_row_wanted": 1.0,
+        "skip_rate": 0.9667
+      },
+      "rows_per_file": 53323,
+      "target_mb": 8
+    },
+    {
+      "clustered_date_carrier": {
+        "files": 43,
+        "opened": 2,
+        "rows_read_per_row_wanted": 1.5,
+        "skip_rate": 0.9535
+      },
+      "partitioned_by_date": {
+        "files": 60,
+        "opened": 2,
+        "rows_read_per_row_wanted": 1.0,
+        "skip_rate": 0.9667
+      },
+      "rows_per_file": 13330,
+      "target_mb": 2
+    }
+  ],
+  "layouts": {
+    "clustered_date_carrier": {
+      "files": 1,
+      "largest_file_rows": 563591,
+      "predicates": {
+        "block_minutes:60:60": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 2625,
+          "rows_read_per_row_wanted": 214.7,
+          "rows_scanned": 563591,
+          "runs_in": "control",
+          "skip_rate": 0.0,
+          "why": "a column no arm partitions or clusters on, so neither layout can skip"
+        },
+        "carrier_key:3:3": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 18503,
+          "rows_read_per_row_wanted": 30.5,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.CARRIER_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one carrier, which the carrier_late_aircraft tile groups over"
+        },
+        "date_key:20260901:20260907": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 129722,
+          "rows_read_per_row_wanted": 4.3,
+          "rows_scanned": 563591,
+          "runs_in": "replay.checkpoint_for, a bounded re-read",
+          "skip_rate": 0.0,
+          "why": "the first week, which is the shape a replay of a partial month filters on"
+        },
+        "date_key:20260915:20260915": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 17863,
+          "rows_read_per_row_wanted": 31.6,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.DAILY_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one day of the month, which is what the daily_late_aircraft tile groups over"
+        },
+        "inbound_status:linked:linked": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 550985,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 563591,
+          "runs_in": "attribution.turns_from",
+          "skip_rate": 0.0,
+          "why": "the linked legs, which every attribution figure is computed over"
+        },
+        "origin_airport_key:200:200": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 49,
+          "rows_read_per_row_wanted": 11501.9,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.WORST_ORIGINS",
+          "skip_rate": 0.0,
+          "why": "one origin airport, which the worst_origins tile groups over"
+        },
+        "tail_number:N402AS:N402AS": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 100,
+          "rows_read_per_row_wanted": 5635.9,
+          "rows_scanned": 563591,
+          "runs_in": "gold.rotations",
+          "skip_rate": 0.0,
+          "why": "one aircraft, which is how a rotation chain is read back by hand"
+        }
+      },
+      "smallest_file_rows": 563591
+    },
+    "clustered_date_origin": {
+      "files": 1,
+      "largest_file_rows": 563591,
+      "predicates": {
+        "block_minutes:60:60": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 2625,
+          "rows_read_per_row_wanted": 214.7,
+          "rows_scanned": 563591,
+          "runs_in": "control",
+          "skip_rate": 0.0,
+          "why": "a column no arm partitions or clusters on, so neither layout can skip"
+        },
+        "carrier_key:3:3": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 18503,
+          "rows_read_per_row_wanted": 30.5,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.CARRIER_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one carrier, which the carrier_late_aircraft tile groups over"
+        },
+        "date_key:20260901:20260907": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 129722,
+          "rows_read_per_row_wanted": 4.3,
+          "rows_scanned": 563591,
+          "runs_in": "replay.checkpoint_for, a bounded re-read",
+          "skip_rate": 0.0,
+          "why": "the first week, which is the shape a replay of a partial month filters on"
+        },
+        "date_key:20260915:20260915": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 17863,
+          "rows_read_per_row_wanted": 31.6,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.DAILY_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one day of the month, which is what the daily_late_aircraft tile groups over"
+        },
+        "inbound_status:linked:linked": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 550985,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 563591,
+          "runs_in": "attribution.turns_from",
+          "skip_rate": 0.0,
+          "why": "the linked legs, which every attribution figure is computed over"
+        },
+        "origin_airport_key:200:200": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 49,
+          "rows_read_per_row_wanted": 11501.9,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.WORST_ORIGINS",
+          "skip_rate": 0.0,
+          "why": "one origin airport, which the worst_origins tile groups over"
+        },
+        "tail_number:N402AS:N402AS": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 100,
+          "rows_read_per_row_wanted": 5635.9,
+          "rows_scanned": 563591,
+          "runs_in": "gold.rotations",
+          "skip_rate": 0.0,
+          "why": "one aircraft, which is how a rotation chain is read back by hand"
+        }
+      },
+      "smallest_file_rows": 563591
+    },
+    "partitioned_by_date": {
+      "files": 30,
+      "largest_file_rows": 20469,
+      "predicates": {
+        "block_minutes:60:60": {
+          "files_opened": 30,
+          "files_total": 30,
+          "rows_matched": 2625,
+          "rows_read_per_row_wanted": 214.7,
+          "rows_scanned": 563591,
+          "runs_in": "control",
+          "skip_rate": 0.0,
+          "why": "a column no arm partitions or clusters on, so neither layout can skip"
+        },
+        "carrier_key:3:3": {
+          "files_opened": 30,
+          "files_total": 30,
+          "rows_matched": 18503,
+          "rows_read_per_row_wanted": 30.5,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.CARRIER_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one carrier, which the carrier_late_aircraft tile groups over"
+        },
+        "date_key:20260901:20260907": {
+          "files_opened": 7,
+          "files_total": 30,
+          "rows_matched": 129722,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 129722,
+          "runs_in": "replay.checkpoint_for, a bounded re-read",
+          "skip_rate": 0.7667,
+          "why": "the first week, which is the shape a replay of a partial month filters on"
+        },
+        "date_key:20260915:20260915": {
+          "files_opened": 1,
+          "files_total": 30,
+          "rows_matched": 17863,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 17863,
+          "runs_in": "dashboard.DAILY_LATE_AIRCRAFT",
+          "skip_rate": 0.9667,
+          "why": "one day of the month, which is what the daily_late_aircraft tile groups over"
+        },
+        "inbound_status:linked:linked": {
+          "files_opened": 30,
+          "files_total": 30,
+          "rows_matched": 550985,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 563591,
+          "runs_in": "attribution.turns_from",
+          "skip_rate": 0.0,
+          "why": "the linked legs, which every attribution figure is computed over"
+        },
+        "origin_airport_key:200:200": {
+          "files_opened": 30,
+          "files_total": 30,
+          "rows_matched": 49,
+          "rows_read_per_row_wanted": 11501.9,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.WORST_ORIGINS",
+          "skip_rate": 0.0,
+          "why": "one origin airport, which the worst_origins tile groups over"
+        },
+        "tail_number:N402AS:N402AS": {
+          "files_opened": 30,
+          "files_total": 30,
+          "rows_matched": 100,
+          "rows_read_per_row_wanted": 5635.9,
+          "rows_scanned": 563591,
+          "runs_in": "gold.rotations",
+          "skip_rate": 0.0,
+          "why": "one aircraft, which is how a rotation chain is read back by hand"
+        }
+      },
+      "smallest_file_rows": 16309
+    },
+    "partitioned_by_origin": {
+      "files": 353,
+      "largest_file_rows": 31805,
+      "predicates": {
+        "block_minutes:60:60": {
+          "files_opened": 326,
+          "files_total": 353,
+          "rows_matched": 2625,
+          "rows_read_per_row_wanted": 213.4,
+          "rows_scanned": 560234,
+          "runs_in": "control",
+          "skip_rate": 0.0765,
+          "why": "a column no arm partitions or clusters on, so neither layout can skip"
+        },
+        "carrier_key:3:3": {
+          "files_opened": 143,
+          "files_total": 353,
+          "rows_matched": 18503,
+          "rows_read_per_row_wanted": 27.7,
+          "rows_scanned": 512715,
+          "runs_in": "dashboard.CARRIER_LATE_AIRCRAFT",
+          "skip_rate": 0.5949,
+          "why": "one carrier, which the carrier_late_aircraft tile groups over"
+        },
+        "date_key:20260901:20260907": {
+          "files_opened": 350,
+          "files_total": 353,
+          "rows_matched": 129722,
+          "rows_read_per_row_wanted": 4.3,
+          "rows_scanned": 563533,
+          "runs_in": "replay.checkpoint_for, a bounded re-read",
+          "skip_rate": 0.0085,
+          "why": "the first week, which is the shape a replay of a partial month filters on"
+        },
+        "date_key:20260915:20260915": {
+          "files_opened": 350,
+          "files_total": 353,
+          "rows_matched": 17863,
+          "rows_read_per_row_wanted": 31.5,
+          "rows_scanned": 563553,
+          "runs_in": "dashboard.DAILY_LATE_AIRCRAFT",
+          "skip_rate": 0.0085,
+          "why": "one day of the month, which is what the daily_late_aircraft tile groups over"
+        },
+        "inbound_status:linked:linked": {
+          "files_opened": 353,
+          "files_total": 353,
+          "rows_matched": 550985,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 563591,
+          "runs_in": "attribution.turns_from",
+          "skip_rate": 0.0,
+          "why": "the linked legs, which every attribution figure is computed over"
+        },
+        "origin_airport_key:200:200": {
+          "files_opened": 1,
+          "files_total": 353,
+          "rows_matched": 49,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 49,
+          "runs_in": "dashboard.WORST_ORIGINS",
+          "skip_rate": 0.9972,
+          "why": "one origin airport, which the worst_origins tile groups over"
+        },
+        "tail_number:N402AS:N402AS": {
+          "files_opened": 295,
+          "files_total": 353,
+          "rows_matched": 100,
+          "rows_read_per_row_wanted": 5595.6,
+          "rows_scanned": 559561,
+          "runs_in": "gold.rotations",
+          "skip_rate": 0.1643,
+          "why": "one aircraft, which is how a rotation chain is read back by hand"
+        }
+      },
+      "smallest_file_rows": 1
+    },
+    "unpartitioned": {
+      "files": 1,
+      "largest_file_rows": 563591,
+      "predicates": {
+        "block_minutes:60:60": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 2625,
+          "rows_read_per_row_wanted": 214.7,
+          "rows_scanned": 563591,
+          "runs_in": "control",
+          "skip_rate": 0.0,
+          "why": "a column no arm partitions or clusters on, so neither layout can skip"
+        },
+        "carrier_key:3:3": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 18503,
+          "rows_read_per_row_wanted": 30.5,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.CARRIER_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one carrier, which the carrier_late_aircraft tile groups over"
+        },
+        "date_key:20260901:20260907": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 129722,
+          "rows_read_per_row_wanted": 4.3,
+          "rows_scanned": 563591,
+          "runs_in": "replay.checkpoint_for, a bounded re-read",
+          "skip_rate": 0.0,
+          "why": "the first week, which is the shape a replay of a partial month filters on"
+        },
+        "date_key:20260915:20260915": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 17863,
+          "rows_read_per_row_wanted": 31.6,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.DAILY_LATE_AIRCRAFT",
+          "skip_rate": 0.0,
+          "why": "one day of the month, which is what the daily_late_aircraft tile groups over"
+        },
+        "inbound_status:linked:linked": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 550985,
+          "rows_read_per_row_wanted": 1.0,
+          "rows_scanned": 563591,
+          "runs_in": "attribution.turns_from",
+          "skip_rate": 0.0,
+          "why": "the linked legs, which every attribution figure is computed over"
+        },
+        "origin_airport_key:200:200": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 49,
+          "rows_read_per_row_wanted": 11501.9,
+          "rows_scanned": 563591,
+          "runs_in": "dashboard.WORST_ORIGINS",
+          "skip_rate": 0.0,
+          "why": "one origin airport, which the worst_origins tile groups over"
+        },
+        "tail_number:N402AS:N402AS": {
+          "files_opened": 1,
+          "files_total": 1,
+          "rows_matched": 100,
+          "rows_read_per_row_wanted": 5635.9,
+          "rows_scanned": 563591,
+          "runs_in": "gold.rotations",
+          "skip_rate": 0.0,
+          "why": "one aircraft, which is how a rotation chain is read back by hand"
+        }
+      },
+      "smallest_file_rows": 563591
+    }
+  },
+  "measured_on": "2026-12-19",
+  "rows_per_file": 853177,
+  "source": "landing/gold/fact_flight_leg/fact_flight_leg.csv",
+  "sweep_note": "At the real size this table is one file, so the clustered arms can skip nothing and the comparison the sweep exists to settle has no answer at 128 MB. The sweep holds the rows fixed and shrinks the target file, which is a stand in for the table growing. It says how many files the table has to reach before clustering can skip anything at all.",
+  "target_file_bytes": 134217728,
+  "what_this_is": "a file skipping model over the real gold rows, not a Databricks measurement. Clustering is modelled as a sort on the key tuple, which is the best case for the first key and not what a space filling curve does. No wall time is reported because none was measured."
+}
