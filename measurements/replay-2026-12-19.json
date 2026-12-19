@@ -1,0 +1,62 @@
+{
+  "label": "fix-utc-2026-12-19",
+  "live_checkpoint": "checkpoint/bts_ontime",
+  "measured_on": "2026-12-19",
+  "months": [
+    "2026-09"
+  ],
+  "months_not_in_gold": [],
+  "replay_checkpoint": "checkpoint/replay/fix-utc-2026-12-19",
+  "rows_redelivered": 563591,
+  "rows_redelivered_per_month": {
+    "2026-09": 563591
+  },
+  "targets": [
+    {
+      "idempotent": true,
+      "key": "date_key",
+      "mode": "merge",
+      "target": "dim_date",
+      "why": "dim_date declares date_key as its primary key, so a replay matches on it"
+    },
+    {
+      "idempotent": true,
+      "key": "airport_key",
+      "mode": "merge",
+      "target": "dim_airport",
+      "why": "dim_airport declares airport_key as its primary key, so a replay matches on it"
+    },
+    {
+      "idempotent": true,
+      "key": "carrier_key",
+      "mode": "merge",
+      "target": "dim_carrier",
+      "why": "dim_carrier declares carrier_key as its primary key, so a replay matches on it"
+    },
+    {
+      "idempotent": true,
+      "key": "aircraft_key",
+      "mode": "merge",
+      "target": "dim_aircraft",
+      "why": "dim_aircraft declares aircraft_key as its primary key, so a replay matches on it"
+    },
+    {
+      "idempotent": true,
+      "key": "leg_id",
+      "mode": "merge",
+      "target": "fact_flight_leg",
+      "why": "fact_flight_leg declares leg_id as its primary key, so a replay matches on it"
+    },
+    {
+      "idempotent": false,
+      "key": "",
+      "mode": "append",
+      "target": "quarantine_flight_leg",
+      "why": "a held row has no primary key by construction, so there is nothing to match on and a replay adds its rows again"
+    }
+  ],
+  "targets_not_idempotent": [
+    "quarantine_flight_leg"
+  ],
+  "what_this_is": "a plan and not an execution. Auto Loader is a Databricks source and the local writer rewrites its CSV, so no run here reproduces what a replay does to a Delta target."
+}
