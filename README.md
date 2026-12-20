@@ -546,6 +546,58 @@ columns and this table has 17.
 No wall time is reported anywhere above, because none was measured. There is no
 Databricks here.
 
+## What a load costs, and what the number is missing
+
+The blueprint line for this was "Databricks units per load and backfill". Writing it
+honestly turned out to be mostly about what cannot be said.
+
+Every compute surface the bundle declares is serverless. There is no node type and no
+worker count anywhere in `databricks.yml`, by a decision recorded in the file: a node
+type chosen before anything has measured a load is a cost decision made on nothing.
+Serverless bills on DBUs consumed, and DBUs consumed is a rate times a duration. Nothing
+here has run on Databricks, so the duration does not exist and no arithmetic in this
+repository will produce it.
+
+So `flightdelay/cost.py` does three things and refuses a fourth. It reads the billable
+surfaces out of the bundle, so a task added later shows up without anybody remembering.
+It measures the work one load carries from the files on this disk. It multiplies a load
+into a backfill, which is exact. And it raises rather than defaulting when asked for
+units without a rate or a duration, because a default becomes a figure in a document and
+a figure in a document reads as a measurement.
+
+```
+work per load, measured on this machine
+  bronze, newest month                570266 rows    258296398 bytes
+  gold fact                           563591 rows     88661346 bytes
+  quarantine                            6675 rows       358603 bytes
+  gold dimensions, 4 tables              396 rows         8647 bytes
+
+billable surfaces, read out of databricks.yml
+  flight_delay_silver          serverless pipeline DBU  x1 per load
+  build_gold.land_month        serverless job DBU       x1 per load
+  build_gold.gold              serverless job DBU       x1 per load
+  replay_month.replay          serverless job DBU       x0 per load
+                               total runs per load      x3
+
+backfill                         3 months, 3 loads
+
+units per load                   not available, no rate and no duration
+units for the backfill           not available, same two inputs
+```
+
+The two blanks are the honest part. To fill them, take the DBU rate from the Databricks pricing
+page for the workspace's region and compute tier. Then run one load and read the
+duration off the job run. Then `cost.quote(rate, hours)` gives
+units per load and the backfill, and the `Quote` it returns still carries
+`measured=False`, because an estimate built from one observed run is not a measurement
+either.
+
+What the three runs per load means: the silver pipeline once, the landing task once and
+the gold task once. The job's pipeline task is deliberately not counted, because the
+pipeline it triggers is already in the list and counting both bills the same compute
+twice. The replay job counts zero, because it has no schedule and costs nothing until
+somebody runs one.
+
 ## Known limitations
 
 - **The bundle's job tasks would not write to storage if they ran.** `databricks.yml`
@@ -557,6 +609,11 @@ Databricks here.
   look finished. Fixing it is a root argument on `build_gold.py` and a `--root` on the
   landing task, and it is not done.
 
+- **There is no cost figure.** Not an omission to fill in later by estimating. The
+  bundle is serverless throughout, so units are a rate times a duration, and this project
+  has run on Databricks exactly never. `flightdelay/cost.py` raises rather than
+  defaulting either input and `tests/test_cost.py` checks that the committed record
+  carries no rate, so the gap cannot be closed by typing a plausible number into it.
 - **None of this has been deployed.** The Lakeflow pipeline has never run,
   the grants have never been applied and the dashboard has never been opened in a SQL
   warehouse. The expectations are compared against the transform over real rows and the
@@ -665,9 +722,12 @@ pipelines/        the Lakeflow module, its settings and the grant statements. Al
                   are rendered from flightdelay/ and a test fails when one goes stale.
                   None has been deployed.
 warehouse/        the Databricks DDL and the dashboard's view, rendered by build_gold.py.
+databricks.yml    the Asset Bundle. Serverless throughout, deployed never.
 scripts/          the landing entry point, the expansion and normalisation drivers,
-                  and the measurement, control and validation scripts.
+                  and the measurement, control, cost and validation scripts.
 tests/            pytest. Every check is graded by breaking a file the way it claims to
                   catch, rather than by passing it a good one.
 measurements/     committed figures, the landing manifest and the control table.
+                  Counts and byte totals only. A wall time does not re-derive on
+                  another machine, so it is printed and not committed.
 ```

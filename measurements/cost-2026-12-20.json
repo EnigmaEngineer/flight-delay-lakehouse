@@ -1,0 +1,75 @@
+{
+  "derived_from_the_bundle": {
+    "billable_runs_per_load": 3,
+    "note": "Read out of databricks.yml rather than listed, so a task added to the bundle appears here. The pipeline task inside build_gold is left out because the pipeline it triggers is already counted, and counting both bills the same compute twice.",
+    "surfaces": [
+      {
+        "because": "triggered once per load, because continuous is false",
+        "billing": "serverless pipeline DBU",
+        "key": "flight_delay_silver",
+        "kind": "pipeline",
+        "runs_per_load": 1
+      },
+      {
+        "because": "runs on the monthly schedule",
+        "billing": "serverless job DBU",
+        "key": "build_gold.land_month",
+        "kind": "job task",
+        "runs_per_load": 1
+      },
+      {
+        "because": "runs on the monthly schedule",
+        "billing": "serverless job DBU",
+        "key": "build_gold.gold",
+        "kind": "job task",
+        "runs_per_load": 1
+      },
+      {
+        "because": "no schedule, so it costs nothing until a person runs it",
+        "billing": "serverless job DBU",
+        "key": "replay_month.replay",
+        "kind": "job task",
+        "runs_per_load": 0
+      }
+    ]
+  },
+  "exact_arithmetic": {
+    "loads_per_backfill": 3,
+    "months_landed": 3,
+    "note": "The gold job builds one month per run and the feed publishes one month at a time, so a backfill of n months is n loads."
+  },
+  "measured_here": {
+    "note": "Rows and bytes read from landing/ on this machine.",
+    "work_per_load": [
+      {
+        "bytes_on_disk": 258296398,
+        "layer": "bronze, newest month",
+        "rows": 570266
+      },
+      {
+        "bytes_on_disk": 88661346,
+        "layer": "gold fact",
+        "rows": 563591
+      },
+      {
+        "bytes_on_disk": 358603,
+        "layer": "quarantine",
+        "rows": 6675
+      },
+      {
+        "bytes_on_disk": 8647,
+        "layer": "gold dimensions, 4 tables",
+        "rows": 396
+      }
+    ]
+  },
+  "measured_on": "2026-12-20",
+  "not_available": {
+    "dbu_per_hour": null,
+    "hours_per_load": null,
+    "units_for_backfill": null,
+    "units_per_load": null,
+    "why": "The rate is a published vendor figure per compute type and region that nothing here has checked. The duration needs one load to have run. flightdelay/cost.py raises rather than defaulting either, so no figure in this file was invented to fill the gap."
+  },
+  "what_this_is": "The work one load carries and the surfaces that would bill for it. Not a consumption figure. The bundle is serverless throughout, so units are a rate times a duration, and this project has never run on Databricks."
+}
