@@ -1,0 +1,60 @@
+{
+  "compression": {
+    "archive_bytes": 93216746,
+    "csv_bytes": 820387379,
+    "per_month": [
+      {
+        "archive_bytes": 33075361,
+        "csv_bytes": 286311394,
+        "month": "2026-07",
+        "ratio": 8.66
+      },
+      {
+        "archive_bytes": 32030583,
+        "csv_bytes": 275779587,
+        "month": "2026-08",
+        "ratio": 8.61
+      },
+      {
+        "archive_bytes": 28110802,
+        "csv_bytes": 258296398,
+        "month": "2026-09",
+        "ratio": 9.19
+      }
+    ]
+  },
+  "dataset": "bts_ontime",
+  "git_head": "482575d22320b1d744c39f203789482b482647df",
+  "header_probe": {
+    "available": true,
+    "columns": 110,
+    "csv_bytes": 258296398,
+    "month": "2026-09",
+    "repeats": 5
+  },
+  "landing": {
+    "archive_bytes": 93216746,
+    "csv_bytes": 820387379,
+    "members": 6,
+    "members_agreeing": 6,
+    "months": 3
+  },
+  "landing_manifest": "landing-2026-12-11.json",
+  "measured_on": "2026-12-20",
+  "member_verification": {
+    "all_agree": true,
+    "available": true,
+    "expanded_bytes": 258308550,
+    "members": 2,
+    "month": "2026-09"
+  },
+  "missing_month": {
+    "content_length": 108449,
+    "content_type": "text/html",
+    "month": "2026-11",
+    "newest_released": "2026-10",
+    "probe_started_at": "2026-10",
+    "released_months_passed": 1,
+    "status": 404
+  }
+}

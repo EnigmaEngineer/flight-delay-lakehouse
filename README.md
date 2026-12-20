@@ -387,9 +387,11 @@ remembered, in `text_column_control`.
 
 ## Measured
 
-Every number here is this machine today. `scripts/measure.py` produces the block and a
-test rebuilds each line from `measurements/latest.json`, so the document and the record
-cannot drift apart.
+`scripts/measure.py` produces the block and a test rebuilds each line from
+`measurements/latest.json`, so the document and the record cannot drift apart. Every
+figure in it is a count or a byte total, which is deliberate. A millisecond does not
+re-derive on another machine and so it is not committed here. The timings are below in
+prose instead.
 
 ```
 months landed                  3
@@ -400,15 +402,37 @@ members agreeing              6
   2026-07  archive 33075361  csv 286311394  ratio 8.66
   2026-08  archive 32030583  csv 275779587  ratio 8.61
   2026-09  archive 28110802  csv 258296398  ratio 9.19
-header probe 2026-09        5.3 ms best of 5, 110 columns from 258296398 bytes
-crc recheck 2026-09         0.54 s over 258308550 bytes, 477.0 MB per second
-missing month 2026-10      status 404, 108449 bytes of text/html
+header probe 2026-09        110 columns from 258296398 bytes, 5 reads
+crc recheck 2026-09         2 members over 258308550 bytes, all agree True
+missing month 2026-11      status 404, 108449 bytes of text/html
+  walked from 2026-10, 1 released month(s) passed
 ```
 
-The two costs worth comparing are the header probe and the checksum recheck. Reading the
-header out of an archive costs a few milliseconds and answers whether this is the right
-dataset. Recomputing every checksum costs about half a second a month and answers whether
-the bytes survived. They are different questions and only one of them is cheap.
+### What the two reads cost, on this machine
+
+Measured on one Windows host through a Linux VM, so treat it as an order of magnitude and
+not a benchmark. Reading the header out of an archive took a best of five reads between
+3.9 and 4.3 ms across six calls, and the slowest single read inside a call ranged from
+5.1 to 9.4 ms. Recomputing every CRC32 in one month took 0.52 to 0.53 s over 258,308,550
+expanded bytes, which is 491 to 495 MB per second.
+
+The spread is the point. The header figure cannot resolve a change smaller than about ten
+percent, and the per read figure not even a factor of two. These numbers were in the
+gated block above until 2026-12-20, where the figure read 5.3 ms. Six calls that day put the same
+measurement between 3.9 and 4.3, so it had moved outside its own published value and the
+gate was right to fire. What the gate could not do is say whether the code changed or the
+afternoon did.
+
+The comparison still holds. Reading a header answers whether this is the right dataset and
+costs milliseconds. Recomputing every checksum answers whether the bytes survived and
+costs about half a second a month. They are different questions and only one of them is
+cheap.
+
+The missing month line is the one that moved. It read `2026-10  status 404` for nine days
+and 2026-10 is now published, at 31,951,907 bytes of zip. The month is found rather than
+named now. The probe walks forward from 2026-10 and stops at the first month the
+publisher refuses, so the figure describes the feed as it is on the day it was measured.
+A named month goes stale the week it ships, and this one did.
 
 ## Infrastructure
 

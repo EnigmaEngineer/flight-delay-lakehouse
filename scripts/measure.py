@@ -30,7 +30,11 @@ from flightdelay.bts_source import DATASET, Month  # noqa: E402
 from flightdelay import fetch  # noqa: E402
 
 MEASUREMENTS = REPO / "measurements"
-MISSING_MONTH = Month(2026, 10)
+#: Where the walk for an unreleased month starts. The publisher ships months as it
+#: closes them, so a constant naming one specific absent month goes stale the week
+#: that month is released. 2026-10 was that constant and it answered 200 on 2026-12-20.
+FIRST_PROBE_MONTH = Month(2026, 10)
+MAX_PROBE_MONTHS = 18
 
 
 def landing_manifest_path() -> Path:
@@ -62,10 +66,15 @@ def compression(landing: dict) -> dict:
 
 
 def time_header_probe(landing: dict, repeats: int = 5) -> dict:
-    """Cost of reading a header out of an archive without expanding it.
+    """What reading a header out of an archive answers, and what it costs.
 
-    Repeated because the first read warms the page cache and the figure a reader
-    cares about is the steady one. Both are reported.
+    The counts go in the record and the milliseconds do not. A committed figure has
+    to re-derive on another machine and a millisecond does not, which is the
+    2026-10-13 rule. Five runs here spanned 4.0 to 5.3 ms across three calls on one
+    machine, and the gate that rebuilds the README block from this record fired on
+    that spread rather than on anything real. The timings are returned under
+    wall_times for a caller that wants to print them and are stripped before the
+    record is written.
     """
     newest = landing["months"][-1]
     path = REPO / "landing" / newest["container"] / newest["key"]
@@ -85,10 +94,13 @@ def time_header_probe(landing: dict, repeats: int = 5) -> dict:
         "available": True,
         "month": newest["month"],
         "repeats": repeats,
-        "first_ms": round(timings[0] * 1000, 1),
-        "best_ms": round(min(timings) * 1000, 1),
         "columns": report.column_count,
         "csv_bytes": csv_bytes,
+        "wall_times": {
+            "first_ms": round(timings[0] * 1000, 1),
+            "best_ms": round(min(timings) * 1000, 1),
+            "worst_ms": round(max(timings) * 1000, 1),
+        },
     }
 
 
@@ -110,12 +122,18 @@ def time_member_verification(landing: dict) -> dict:
     return {
         "available": True,
         "month": newest["month"],
-        "seconds": round(elapsed, 2),
         "members": len(checks),
         "expanded_bytes": expanded,
-        "mb_per_second": round(expanded / elapsed / 1_000_000, 1),
         "all_agree": all(c.ok for c in checks),
+        "wall_times": {
+            "seconds": round(elapsed, 2),
+            "mb_per_second": round(expanded / elapsed / 1_000_000, 1),
+        },
     }
+
+
+def next_month(m: Month) -> Month:
+    return Month(m.year + 1, 1) if m.month == 12 else Month(m.year, m.month + 1)
 
 
 def probe_missing_month() -> dict:
@@ -124,24 +142,54 @@ def probe_missing_month() -> dict:
     The point of the figure is the size. A refusal of roughly 100 KB is a plausible
     file, so a landing step that reads the status as advisory lands this under a
     month prefix and nothing downstream notices.
+
+    The month is found rather than named. It walks forward from FIRST_PROBE_MONTH and
+    stops at the first month the publisher refuses, recording how many it had to pass
+    on the way. A hard coded month was what this used to do and it published a 404 for
+    2026-10 for nine days after that month was released.
     """
-    result = fetch.head(MISSING_MONTH.url)
-    return {
-        "month": str(MISSING_MONTH),
-        "status": result.status,
-        "content_length": result.content_length,
-        "content_type": result.content_type,
-    }
+    m = FIRST_PROBE_MONTH
+    released = []
+    for _ in range(MAX_PROBE_MONTHS):
+        result = fetch.head(m.url)
+        if result.status != 200:
+            return {
+                "month": str(m),
+                "status": result.status,
+                "content_length": result.content_length,
+                "content_type": result.content_type,
+                "released_months_passed": len(released),
+                "newest_released": released[-1] if released else None,
+                "probe_started_at": str(FIRST_PROBE_MONTH),
+            }
+        released.append(str(m))
+        m = next_month(m)
+    raise SystemExit(
+        f"walked {MAX_PROBE_MONTHS} months from {FIRST_PROBE_MONTH} and the publisher "
+        f"released every one. Either the walk is wrong or the dataset moved."
+    )
 
 
 def git_head() -> str:
+    """The commit these figures were measured at, or why there is not one.
+
+    The return code decides this and not the output. On a repository with no commits
+    yet, rev-parse exits 128 and prints the argument it could not resolve, so stdout
+    holds the literal string HEAD. Reading stdout alone pins the record to a sha that
+    is not a sha, and latest.json carried exactly that from 2026-12-11 until 2026-12-20.
+    """
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=20
         )
-        return out.stdout.strip() or "unborn"
     except (OSError, subprocess.SubprocessError):
         return "unknown"
+    if out.returncode != 0:
+        return "unborn"
+    head = out.stdout.strip()
+    if len(head) != 40 or not all(c in "0123456789abcdef" for c in head):
+        return "unborn"
+    return head
 
 
 def render(doc: dict) -> str:
@@ -162,8 +210,8 @@ def render(doc: dict) -> str:
     probe = doc["header_probe"]
     if probe["available"]:
         lines.append(
-            f"header probe {probe['month']}        {probe['best_ms']} ms best of "
-            f"{probe['repeats']}, {probe['columns']} columns from {probe['csv_bytes']} bytes"
+            f"header probe {probe['month']}        {probe['columns']} columns from "
+            f"{probe['csv_bytes']} bytes, {probe['repeats']} reads"
         )
     else:
         lines.append(f"header probe                  not measured, {probe['reason']}")
@@ -171,8 +219,8 @@ def render(doc: dict) -> str:
     crc = doc["member_verification"]
     if crc["available"]:
         lines.append(
-            f"crc recheck {crc['month']}         {crc['seconds']} s over "
-            f"{crc['expanded_bytes']} bytes, {crc['mb_per_second']} MB per second"
+            f"crc recheck {crc['month']}         {crc['members']} members over "
+            f"{crc['expanded_bytes']} bytes, all agree {crc['all_agree']}"
         )
     else:
         lines.append(f"crc recheck                   not measured, {crc['reason']}")
@@ -183,10 +231,54 @@ def render(doc: dict) -> str:
             f"missing month {missing['month']}      status {missing['status']}, "
             f"{missing['content_length']} bytes of {missing['content_type']}"
         )
+        lines.append(
+            f"  walked from {missing['probe_started_at']}, "
+            f"{missing['released_months_passed']} released month(s) passed"
+        )
     else:
         lines.append("missing month                 not probed on this run")
 
     return "\n".join(lines)
+
+
+def render_wall_times(doc: dict) -> str:
+    """The timings, for prose. Never committed and never gated.
+
+    Named separately from render() because the two have different rules. render()
+    produces a block a test rebuilds from the record, and anything in it has to be
+    reproducible. These are a property of one machine on one afternoon.
+    """
+    lines = []
+    probe = doc["header_probe"]
+    if probe.get("wall_times"):
+        w = probe["wall_times"]
+        lines.append(
+            f"header probe {probe['month']}        {w['best_ms']} to {w['worst_ms']} ms "
+            f"over {probe['repeats']} reads, first {w['first_ms']} ms"
+        )
+    crc = doc["member_verification"]
+    if crc.get("wall_times"):
+        w = crc["wall_times"]
+        lines.append(
+            f"crc recheck {crc['month']}         {w['seconds']} s, "
+            f"{w['mb_per_second']} MB per second"
+        )
+    return "\n".join(lines)
+
+
+def strip_wall_times(doc: dict) -> dict:
+    """Take the timings out before the record is written.
+
+    The 2026-10-13 rule is that a manifest carries counts and never wall times,
+    because a committed figure has to re-derive on another machine. This repository
+    committed milliseconds for nine days and the only reason the gate over them
+    stayed green is that a separate defect froze the record so they never changed.
+    """
+    out = json.loads(json.dumps(doc))
+    for key in ("header_probe", "member_verification"):
+        if isinstance(out.get(key), dict):
+            out[key].pop("wall_times", None)
+    return out
 
 
 def main() -> int:
@@ -219,16 +311,22 @@ def main() -> int:
         "missing_month": probe_missing_month() if args.probe_live else None,
     }
 
+    record = strip_wall_times(doc)
+
     out = Path(args.out) if args.out else MEASUREMENTS / f"{today}.json"
     guard_overwrite(out, today)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     latest = MEASUREMENTS / "latest.json"
     guard_forward(latest, today)
-    latest.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    latest.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    print(render(doc))
+    print(render(record))
+    timings = render_wall_times(doc)
+    if timings:
+        print("\nwall times, this machine, not committed and not gated:")
+        print(timings)
     print(f"\nwrote {out.name} and latest.json")
     return 0
 

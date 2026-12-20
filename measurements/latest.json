@@ -24,13 +24,11 @@
     ]
   },
   "dataset": "bts_ontime",
-  "git_head": "HEAD",
+  "git_head": "482575d22320b1d744c39f203789482b482647df",
   "header_probe": {
     "available": true,
-    "best_ms": 5.3,
     "columns": 110,
     "csv_bytes": 258296398,
-    "first_ms": 9.0,
     "month": "2026-09",
     "repeats": 5
   },
@@ -42,20 +40,21 @@
     "months": 3
   },
   "landing_manifest": "landing-2026-12-11.json",
-  "measured_on": "2026-12-11",
+  "measured_on": "2026-12-20",
   "member_verification": {
     "all_agree": true,
     "available": true,
     "expanded_bytes": 258308550,
-    "mb_per_second": 477.0,
     "members": 2,
-    "month": "2026-09",
-    "seconds": 0.54
+    "month": "2026-09"
   },
   "missing_month": {
     "content_length": 108449,
     "content_type": "text/html",
-    "month": "2026-10",
+    "month": "2026-11",
+    "newest_released": "2026-10",
+    "probe_started_at": "2026-10",
+    "released_months_passed": 1,
     "status": 404
   }
 }
