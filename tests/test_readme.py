@@ -447,8 +447,22 @@ def test_the_declarations_section_names_the_rules_the_pipeline_does_not_enforce(
     assert len(ex.expressible()) == 7
 
 
-LAYOUT_RECORD = REPO / "measurements" / "layout-2026-12-19.json"
-REPLAY_RECORD = REPO / "measurements" / "replay-2026-12-19.json"
+def _newest(prefix: str) -> Path:
+    """The newest record of a kind, not a record named by hand.
+
+    These were pinned to layout-2026-12-19.json and replay-2026-12-19.json. A re-measure
+    writes a new dated file, so the gate went on grading the README against the old one
+    and the fresh record was read by nothing. On 2026-12-20 the figures happened to be
+    identical and the staleness was invisible. On any day they move, the gate passes the
+    README against yesterday.
+    """
+    found = sorted((REPO / "measurements").glob(f"{prefix}-*.json"))
+    assert found, f"no {prefix} record under measurements/"
+    return found[-1]
+
+
+LAYOUT_RECORD = _newest("layout")
+REPLAY_RECORD = _newest("replay")
 
 
 def layout_fences() -> list:

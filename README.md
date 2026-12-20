@@ -507,8 +507,8 @@ clustered on date, carrier    1     563591              1                      3
 unpartitioned                 1     563591              1                      31.6
 ```
 
-The gold fact is 563591 rows and 84 MB. A Delta file for a table this size is around
-128 MB, so the whole month is one file. A single file is read whole or skipped whole, so
+The gold fact is 563591 rows and 88661346 bytes, which is 84.6 MiB. A Delta file for a
+table this size is around 128 MiB, so the whole month is one file. A single file is read whole or skipped whole, so
 every clustered arm reports exactly what an unpartitioned table reports, on all seven
 predicates and not only this one. The columns in the clustering key make no difference
 because there is nothing to put in a second file.
@@ -525,10 +525,10 @@ table growing.
 ```
 TARGET    PARTITIONED BY DATE        CLUSTERED ON DATE, CARRIER
           files  rows per row        files  rows per row
-128 MB       30           1.0            1          31.6
- 32 MB       30           1.0            3          11.9
-  8 MB       30           1.0           11           6.0
-  2 MB       60           1.0           43           1.5
+128 MiB      30           1.0            1          31.6
+ 32 MiB      30           1.0            3          11.9
+  8 MiB      30           1.0           11           6.0
+  2 MiB      60           1.0           43           1.5
 ```
 
 Clustering needs the table to reach about 43 files before it matches partitioning on the
@@ -675,9 +675,15 @@ something that is already gone reads as coverage and removes nothing.
   step, because the federated credential it authenticates with does not exist. That is
   the correct behaviour for a project with no subscription and it is marked with a TODO
   naming what is missing.
-- **The FAA aircraft registry is not reachable from this build host.** The registry
-  download answers 403 and the older host answers 503. The aircraft dimension needs that
-  file, so it is unbuilt and the route has to be settled before it is.
+- **The aircraft dimension ships unbuilt.** The FAA registry download answers 403 from
+  this host and the older host answers 503. `dim_aircraft` holds one row, its unknown
+  member, and every one of the 563,591 fact rows points at it. The star schema has an
+  aircraft dimension only in the sense that the table exists and the join resolves. It
+  carries no aircraft. Anything in this project that reads as a tail number analysis
+  is the rotation chain built from the schedule, which needs no registry, and not this
+  table. Three routes were open at the end of the week and none was chosen: land the file
+  by hand into raw, find another registry source, or drop the dimension and the key with
+  it. Shipping it empty is the outcome that happened rather than the one that was picked.
 - **The Auto Loader read has never run.** `cloudFiles` is a Databricks source and does
   not exist in open source Spark, so `flightdelay/bronze.py` is graded as configuration
   and nothing in this repository has executed a stream. What is checked is the part that

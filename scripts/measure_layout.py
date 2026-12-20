@@ -31,9 +31,15 @@ from flightdelay.records import write_record  # noqa: E402
 
 FACT_CSV = ROOT / "landing" / "gold" / "fact_flight_leg" / "fact_flight_leg.csv"
 
-#: Target file size. Delta aims at roughly 128 MB data files for a table this size and
-#: the rows per file below is derived from that and the measured bytes per row, not
-#: assumed. See rows_per_file().
+#: Target file size, in mebibytes and labelled as such. Delta aims at roughly 128 MiB
+#: data files for a table this size and the rows per file below is derived from that and
+#: the measured bytes per row, not assumed. See rows_per_file().
+#:
+#: The unit is spelled out because it was wrong. This was 128 * 1024 * 1024 under the
+#: name megabytes, so the record published target_mb and the README published 84 MB for
+#: a fact table of 88,661,346 bytes, which is 84.6 MiB and 88.7 MB. No conclusion moved,
+#: because every arm is compared against the same target and the ratio is what the model
+#: reports. The published figure was still the mebibyte value wearing a megabyte label.
 TARGET_FILE_BYTES = 128 * 1024 * 1024
 
 #: Columns the model needs as integers. Everything else stays a string, which compares
@@ -153,9 +159,9 @@ def sweep(rows) -> dict:
     """
     one_day = layout.Predicate("date_key", 20260915, 20260915)
     out = []
-    for megabytes in (128, 32, 8, 2):
-        per_file = max(1, int(megabytes * 1024 * 1024 / (FACT_CSV.stat().st_size / len(rows))))
-        row = {"target_mb": megabytes, "rows_per_file": per_file}
+    for mebibytes in (128, 32, 8, 2):
+        per_file = max(1, int(mebibytes * 1024 * 1024 / (FACT_CSV.stat().st_size / len(rows))))
+        row = {"target_mib": mebibytes, "rows_per_file": per_file}
         for name, files in (
             ("partitioned_by_date", layout.partitioned(rows, "date_key", per_file)),
             ("clustered_date_carrier", layout.clustered(rows, ("date_key", "carrier_key"), per_file)),
@@ -241,7 +247,7 @@ def main() -> int:
         "sweep_note": (
             "At the real size this table is one file, so the clustered arms can skip "
             "nothing and the comparison the sweep exists to settle has no answer at "
-            "128 MB. The sweep holds the rows fixed and shrinks the target file, which "
+            "128 MiB. The sweep holds the rows fixed and shrinks the target file, which "
             "is a stand in for the table growing. It says how many files the table has "
             "to reach before clustering can skip anything at all."
         ),
