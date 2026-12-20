@@ -598,6 +598,40 @@ pipeline it triggers is already in the list and counting both bills the same com
 twice. The replay job counts zero, because it has no schedule and costs nothing until
 somebody runs one.
 
+## Teardown
+
+Declared, never executed, and it is not `terraform destroy`.
+
+`terraform destroy` tears down what Terraform created. Two things it never created are
+the catalog and the groups. The metastore is assigned rather than created, because there is
+one per region per account. Everything under `flightdelay` was made by DDL and by the
+pipeline instead. That covers the three schemas, the tables and the managed table data.
+None of it is in the state file. The four groups the grants are written against are account level objects that the
+configuration only references.
+
+There is also an ordering trap. Unity Catalog deletes managed table data through the
+access connector's identity. Destroy the connector or its role assignment first and the
+catalog can no longer reach storage, so dropping it afterwards removes the metadata and
+leaves the bytes behind. Deleting the storage account does remove them, so the money
+stops either way. What survives is a metastore holding dead external locations and a
+credential pointing at an identity that no longer exists, which the next project in that
+region inherits.
+
+The catalog goes first and the infrastructure second:
+
+1. Drop the catalog and everything under it, in SQL against the workspace.
+2. Drop the four groups, in SQL against the account.
+3. `terraform destroy`. This is the step that stops spend.
+4. Confirm in the portal that the resource group is gone and the budget alert with it.
+   Azure has no spending cap, so a half destroyed estate with no alert on it is the
+   worst state available.
+
+`flightdelay/teardown.py` holds the steps and `tests/test_teardown.py` reads them against
+`infra/*.tf` and `flightdelay/unity_catalog.py`. A resource added to the configuration
+without a teardown step fails, and so does a step naming a resource that no longer
+exists. That second direction matters as much as the first, because a step naming
+something that is already gone reads as coverage and removes nothing.
+
 ## Known limitations
 
 - **The bundle's job tasks would not write to storage if they ran.** `databricks.yml`
@@ -614,6 +648,10 @@ somebody runs one.
   has run on Databricks exactly never. `flightdelay/cost.py` raises rather than
   defaulting either input and `tests/test_cost.py` checks that the committed record
   carries no rate, so the gap cannot be closed by typing a plausible number into it.
+- **The teardown has never been run.** Every step is declared and checked against the
+  configuration, and no step has been executed, because there is no estate. The ordering
+  claim about the access connector is reasoning about how Unity Catalog deletes managed
+  data and it has not been observed here.
 - **None of this has been deployed.** The Lakeflow pipeline has never run,
   the grants have never been applied and the dashboard has never been opened in a SQL
   warehouse. The expectations are compared against the transform over real rows and the
