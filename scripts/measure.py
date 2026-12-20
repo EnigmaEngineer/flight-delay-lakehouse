@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
 from flightdelay import manifest, schema_probe, verify  # noqa: E402
-from flightdelay.records import RefusedOverwrite, guard_overwrite  # noqa: E402
+from flightdelay.records import RefusedOverwrite, guard_forward, guard_overwrite  # noqa: E402
 from flightdelay.bts_source import DATASET, Month  # noqa: E402
 from flightdelay import fetch  # noqa: E402
 
@@ -225,7 +225,7 @@ def main() -> int:
     out.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     latest = MEASUREMENTS / "latest.json"
-    guard_overwrite(latest, today)
+    guard_forward(latest, today)
     latest.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     print(render(doc))

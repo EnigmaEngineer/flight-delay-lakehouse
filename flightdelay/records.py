@@ -15,6 +15,14 @@ replace.
 
 This disagrees with the guard the other repositories in the portfolio use, which is an
 open question about shared tooling rather than something to settle here.
+
+There are two kinds of file under measurements/ and they do not want the same rule. A
+dated record is a day's output and no other day may replace it. latest.json is a pointer
+at the newest record and its whole job is to move. Guarding the pointer with the dated
+rule freezes it on the first day it is written, which is what happened here: it carried
+2026-12-11 and every re-measure after that died on the guard rather than on anything
+real. The pointer gets guard_forward instead, which refuses only a move backwards in
+time.
 """
 
 from __future__ import annotations
@@ -40,6 +48,30 @@ def guard_overwrite(path: Path, today: str) -> None:
         raise RefusedOverwrite(
             f"{path} carries {was} and today is {today}. "
             "A previous day's record is not this run's to replace."
+        )
+
+
+def guard_forward(path: Path, today: str) -> None:
+    """Guard a pointer file, which may be replaced by the same day or a later one.
+
+    Refuses only a move backwards. An older run reaching this would make the pointer
+    name a record that is not the newest, and a reader of the pointer has no way to
+    tell. Replacing today's own pointer is normal and is how a second pass in one run
+    behaves.
+    """
+    path = Path(path)
+    if not path.exists():
+        return
+    existing = json.loads(path.read_text(encoding="utf-8"))
+    was = existing.get(DATE_KEY)
+    if not was:
+        raise RefusedOverwrite(
+            f"{path} carries no {DATE_KEY}, so whether it is older than {today} "
+            "cannot be decided. A pointer this code did not write is not ours to move."
+        )
+    if was > today:
+        raise RefusedOverwrite(
+            f"{path} carries {was} and today is {today}. A pointer does not move backwards."
         )
 
 
